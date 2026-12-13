@@ -1,0 +1,84 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { FolderPlus, Plus, Search, SquareStack } from "lucide-react";
+import { KernelMark } from "@/components/shell/kernel-mark";
+import { ThemeToggle } from "@/components/shell/theme";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { IconButton } from "@/components/ui/icon-button";
+import { ListRow } from "@/components/ui/list-row";
+import { sectionKey } from "@/components/shell/model";
+
+type ShellHeaderProps = {
+  newItemOpen: boolean;
+  onToggleNewItem: () => void;
+  onCreateSet: () => void;
+  onCreateFolder: () => void;
+};
+
+export function ShellHeader({
+  newItemOpen,
+  onToggleNewItem,
+  onCreateSet,
+  onCreateFolder,
+}: ShellHeaderProps) {
+  const pathname = usePathname();
+  const t = useTranslations("Shell");
+  const section = t(sectionKey(pathname));
+
+  return (
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-bg/80 px-4 backdrop-blur sm:px-6 lg:px-8">
+      <div className="flex items-center gap-2 lg:hidden">
+        <KernelMark className="h-7 w-7 rounded-md" />
+        <span className="font-semibold">{t("brand")}</span>
+      </div>
+      <div className="hidden items-center gap-2 font-mono text-xs text-faint lg:flex">
+        <span>~</span>
+        <span>/</span>
+        <span className="text-ink">{section}</span>
+      </div>
+      <div className="ml-auto flex items-center gap-2">
+        <button
+          type="button"
+          aria-disabled="true"
+          title={t("comingSoon")}
+          className="hidden h-9 w-72 cursor-default items-center gap-3 rounded-md border border-line bg-surface px-3 text-sm text-faint md:flex"
+        >
+          <Search className="h-3.5 w-3.5" />
+          <span className="truncate">{t("searchPlaceholder")}</span>
+          <span className="ml-auto rounded border border-line px-1.5 py-0.5 font-mono text-[10px]">
+            ⌘K
+          </span>
+        </button>
+        <IconButton
+          className="md:hidden"
+          aria-disabled="true"
+          aria-label={t("search")}
+          title={t("comingSoon")}
+          onClick={(event) => event.preventDefault()}
+        >
+          <Search className="h-4 w-4" />
+        </IconButton>
+        <ThemeToggle variant="ghost" className="lg:hidden" />
+        <div className="relative">
+          <Button onClick={onToggleNewItem} aria-expanded={newItemOpen}>
+            <Plus className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">{t("newItem")}</span>
+          </Button>
+          {newItemOpen ? (
+            <Card className="absolute right-0 z-30 mt-2 hidden w-60 overflow-hidden py-1 shadow-lg lg:block">
+              <ListRow icon={<SquareStack className="h-4 w-4" />} onClick={onCreateSet}>
+                {t("newFlashcardSet")}
+              </ListRow>
+              <ListRow icon={<FolderPlus className="h-4 w-4" />} onClick={onCreateFolder}>
+                {t("newFolder")}
+              </ListRow>
+            </Card>
+          ) : null}
+        </div>
+      </div>
+    </header>
+  );
+}

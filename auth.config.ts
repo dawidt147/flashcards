@@ -8,7 +8,13 @@ export const authConfig = {
     authorized({ auth, request: { nextUrl } }) {
       const isLoggedIn = !!auth?.user;
       const isOnDashboard = nextUrl.pathname.startsWith('/dashboard');
+      const isOnboarding = nextUrl.pathname.startsWith('/onboarding');
       const isAsset = nextUrl.pathname.startsWith('/assets/');
+
+      if (isOnboarding) {
+        if (isLoggedIn) return true;
+        return false;
+      }
       
       if (isOnDashboard) {
         if (isLoggedIn) return true;

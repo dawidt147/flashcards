@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, ReactNode } from "react";
+import { createContext, useCallback, useContext, useState, ReactNode } from "react";
 
 type ModalId = "new-folder" | null;
 type ModalContextValue = {
@@ -14,8 +14,11 @@ const ModalContext = createContext<ModalContextValue | null>(null);
 export function ModalProvider({ children }: { children: ReactNode }) {
   const [activeModal, setActiveModal] = useState<ModalId>(null);
 
-  const openModal = (id: NonNullable<ModalId>) => setActiveModal(id);
-  const closeModal = () => setActiveModal(null);
+  const openModal = useCallback(
+    (id: NonNullable<ModalId>) => setActiveModal(id),
+    [],
+  );
+  const closeModal = useCallback(() => setActiveModal(null), []);
 
   const value = {
     activeModal,

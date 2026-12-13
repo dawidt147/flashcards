@@ -41,6 +41,7 @@ export async function createAccount(
 
   if (userId) {
     await addUserMetaRow(userId, "source", source);
+    await addUserMetaRow(userId, "needsOnboarding", "1");
   }
 
   return userId;

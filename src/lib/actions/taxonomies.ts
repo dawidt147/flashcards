@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { createTaxonomy } from "@/lib/convex/taxonomies";
 import type { Id } from "@/root/convex/_generated/dataModel";
 import { getUserByEmail } from "@/lib/convex/users";
@@ -70,6 +71,7 @@ export async function createFolder(
       data.description,
     );
 
+    revalidatePath("/dashboard", "layout");
     return { success: true, taxonomyId };
   } catch (error) {
     return {

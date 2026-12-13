@@ -1,27 +1,44 @@
-import FlashcardsForm from "@/components/forms/flashcards-set";
-import Button from "@/components/buttons/button";
+import { Suspense } from "react";
+import { auth } from "@/root/auth";
+import { EditorScreen } from "@/features/editor/editor-screen";
+import { getUserMeta } from "@/lib/convex/userMeta";
+import { getTaxonomiesByAuthorId } from "@/lib/convex/taxonomies";
+import { getUserByEmail } from "@/lib/convex/users";
+import { languageSchema, type Language } from "@/types/interfaces";
 
-export default function CreateNewSetPage() {
+function languageOr(value: string | undefined, fallback: Language): Language {
+  const parsed = languageSchema.safeParse(value);
+  return parsed.success ? parsed.data : fallback;
+}
+
+export default async function CreateNewSetPage() {
+  const session = await auth();
+  const email = session?.user?.email ?? "";
+  const user = email ? await getUserByEmail(email) : null;
+  const [folders, native, learning] = user
+    ? await Promise.all([
+        getTaxonomiesByAuthorId(user._id, "folder"),
+        getUserMeta(user._id, "nativeLanguage"),
+        getUserMeta(user._id, "learningLanguage"),
+      ])
+    : [[], null, null];
+
   return (
-    <main className="create-set mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-6">
-      <section className="create-set__heading flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold">Create a new flashcards set</h1>
-        <div className="create-set__actions flex flex-wrap items-center gap-2">
-          <Button
-            id="create-set__submit"
-            className="border border-zinc-300 bg-transparent text-sm text-foreground hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
-          >
-            Create
-          </Button>
-          <Button
-            id="create-set__submit-and-practice"
-            className="bg-primary text-sm"
-          >
-            Create and practice
-          </Button>
-        </div>
-      </section>
-      <FlashcardsForm operation="create" />
-    </main>
+    <Suspense>
+      <EditorScreen
+        mode="create"
+        title=""
+        description=""
+        visibility="private"
+        termLanguage={languageOr(learning?.value, "polish")}
+        definitionLanguage={languageOr(native?.value, "english")}
+        folderSlug={null}
+        folders={folders.map((folder) => ({ slug: folder.slug, title: folder.title }))}
+        cards={[
+          { id: "draft-1", term: "", definition: "" },
+          { id: "draft-2", term: "", definition: "" },
+        ]}
+      />
+    </Suspense>
   );
 }

@@ -25,6 +25,18 @@ export async function getTaxonomyRelationshipsByCourseId(
   );
 }
 
+export async function removeTaxonomyRelationshipByCourseAndTaxonomy(
+  courseId: Id<"courses">,
+  taxonomyId: Id<"taxonomies">,
+): Promise<void> {
+  const client = getConvexClient();
+
+  await client.mutation(
+    api.taxonomyRelationships.removeTaxonomyRelationshipByCourseAndTaxonomy,
+    { courseId, taxonomyId },
+  );
+}
+
 export async function getTaxonomyRelationshipsByTaxonomyId(
   taxonomyId: Id<"taxonomies">,
 ): Promise<Array<Doc<"taxonomyRelationships">>> {

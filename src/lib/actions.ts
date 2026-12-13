@@ -8,6 +8,22 @@ type CreateAccountState = {
   success?: string;
 }
  
+function authErrorCode(error: unknown): string | undefined {
+  if (!(error instanceof Error)) {
+    return undefined;
+  }
+
+  if (error.message.includes("inactiveAccount")) {
+    return "inactiveAccount";
+  }
+
+  if (error.message.includes("invalidCredentials")) {
+    return "invalidCredentials";
+  }
+
+  return authErrorCode(error.cause);
+}
+
 export async function authenticate(
   prevState: string | undefined,
   formData: FormData,
@@ -16,12 +32,7 @@ export async function authenticate(
     await signIn('credentials', formData);
   } catch (error) {
     if (error instanceof AuthError) {
-      switch (error.type) {
-        case 'CredentialsSignin':
-          return 'invalidCredentials';
-        default:
-          return 'unknown';
-      }
+      return authErrorCode(error) ?? "invalidCredentials";
     }
     throw error;
   }

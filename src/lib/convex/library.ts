@@ -1,0 +1,27 @@
+import { api } from "@/root/convex/_generated/api";
+import type { Id } from "@/root/convex/_generated/dataModel";
+import { getConvexClient } from "./client";
+
+export type LibraryFolder = {
+  slug: string;
+  title: string;
+};
+
+export type LibrarySet = {
+  id: Id<"courses">;
+  title: string;
+  description: string;
+  termCount: number;
+  creationTime: number;
+  href: string;
+  folderSlugs: string[];
+};
+
+export async function getAuthorLibrary(authorId: Id<"users">): Promise<{
+  folders: LibraryFolder[];
+  sets: LibrarySet[];
+}> {
+  const client = getConvexClient();
+
+  return await client.query(api.library.getAuthorLibrary, { authorId });
+}

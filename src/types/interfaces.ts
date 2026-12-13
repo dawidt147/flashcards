@@ -48,6 +48,7 @@ export interface Flashcard {
   definition?: string;
   termLanguage?: Language;
   definitionLanguage?: Language;
+  order?: number;
 }
 
 export interface FlashcardsFormProps {

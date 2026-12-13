@@ -1,41 +1,32 @@
 "use client";
 
 import Form from "next/form";
-import { Folder } from "lucide-react";
-import Button from "@/components/buttons/button";
-import { useActionState, startTransition } from "react";
-import { createFolder } from "@/lib/actions/taxonomies";
+import { useActionState, useEffect, startTransition, useId } from "react";
+import { useTranslations } from "next-intl";
 import { CircleAlert } from "lucide-react";
-import { useModal } from "@/providers/ModalProvider";
+import { createFolder } from "@/lib/actions/taxonomies";
+import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
+import { TextField } from "@/components/ui/text-field";
 
 type ModalNewFolderProps = {
   onClose: () => void;
 };
 
 const ModalNewFolder = ({ onClose }: ModalNewFolderProps) => {
-  const [state, formAction, isPending] = useActionState(
-    createFolder,
-    undefined,
-  );
-  let message: React.ReactNode = null;
+  const t = useTranslations("Shell");
+  const titleId = useId();
+  const [state, formAction, isPending] = useActionState(createFolder, undefined);
 
-  if (state?.error) {
-    message = (
-      <>
-        <CircleAlert className="h-5 w-5 text-red-500" />
-        <p className="text-sm text-red-500">{state.error}</p>
-      </>
-    );
-  }
-
-  if (state?.success) {
-    onClose();
-  }
+  useEffect(() => {
+    if (state?.success) {
+      onClose();
+    }
+  }, [state, onClose]);
 
   function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-
     formData.set("description", "");
 
     startTransition(() => {
@@ -44,48 +35,32 @@ const ModalNewFolder = ({ onClose }: ModalNewFolderProps) => {
   }
 
   return (
-    <div className="modal fixed top-0 left-0 w-screen h-screen">
-      <div
-        className="modal-overlay w-screen h-screen flex justify-center items-center bg-black/25"
-        onClick={onClose}
-      >
-        <div
-          className="modal-content w-full max-w-125 bg-gray-400 p-5 rounded-2xl"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="text-center p-5">
-            <Folder className="inline w-20 h-20" />
-          </div>
-          <Form action={formAction} onSubmit={handleSubmit}>
-            <input
-              type="text"
-              name="title"
-              placeholder="Name your folder"
-              className="mb-4"
-            />
-            <div className="flex justify-end gap-4">
-              <Button
-                onClick={onClose}
-                type="button"
-                id="create-new-folder-modal-close"
-                className="border border-zinc-300 bg-transparent text-sm text-foreground hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                id="folder-create"
-                className="border border-zinc-300 bg-transparent text-sm text-foreground hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
-                disabled={isPending}
-              >
-                Create
-              </Button>
-              <div>{message}</div>
-            </div>
-          </Form>
+    <Modal open title={t("newFolder")} closeLabel={t("close")} onClose={onClose}>
+      <Form action={formAction} onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <TextField
+          id={titleId}
+          name="title"
+          label={t("folderName")}
+          placeholder={t("folderPlaceholder")}
+          autoFocus
+          required
+        />
+        {state?.error ? (
+          <p className="flex items-center gap-2 text-sm text-rose">
+            <CircleAlert className="h-4 w-4 shrink-0" />
+            {state.error}
+          </p>
+        ) : null}
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={onClose}>
+            {t("cancel")}
+          </Button>
+          <Button type="submit" disabled={isPending}>
+            {t("create")}
+          </Button>
         </div>
-      </div>
-    </div>
+      </Form>
+    </Modal>
   );
 };
 

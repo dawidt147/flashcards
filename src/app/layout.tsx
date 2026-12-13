@@ -6,6 +6,8 @@ import { ConvexClientProvider } from "@/providers/ConvexClientProvider";
 import { SessionClientProvider } from "@/providers/SessionClientProvider";
 import { NextIntlClientProvider } from "next-intl";
 import { ModalProvider } from "@/providers/ModalProvider";
+import { KERNEL_THEME_KEY, themeBootScript } from "@/components/shell/theme-boot";
+import { cn } from "@/lib/ui/cn";
 import "@/assets/globals.css";
 
 const geistSans = Geist({
@@ -34,13 +36,23 @@ export default async function RootLayout({
 }>) {
   const store = await cookies();
   const locale = store.get("locale")?.value || "en";
+  const theme = store.get(KERNEL_THEME_KEY)?.value;
 
   return (
     <html
       lang={locale}
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={cn(
+        geistSans.variable,
+        geistMono.variable,
+        theme === "dark" && "dark",
+        "h-full antialiased",
+      )}
+      suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col overflow-x-hidden">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+      </head>
+      <body className="flex min-h-full flex-col overflow-x-hidden">
         <SessionClientProvider>
           <ConvexClientProvider>
             <NextIntlClientProvider>

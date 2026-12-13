@@ -41,10 +41,15 @@ export async function updateCourse(
   title: string,
   description: string,
   courseData: Array<Flashcard>,
-): Promise<Id<"courses"> | null> {
+): Promise<Id<"courses">> {
   const client = getConvexClient();
-  const slug = await getUniqueSlug(generatedSlug, authorId);
-  const id = await client.mutation(api.courses.updateCourse, {
+  const current = await getCourseById(courseId);
+  const slug =
+    current?.slug === generatedSlug
+      ? generatedSlug
+      : await getUniqueSlug(generatedSlug, authorId);
+
+  await client.mutation(api.courses.updateCourse, {
     key,
     slug,
     type,
@@ -53,13 +58,13 @@ export async function updateCourse(
     description,
     courseId,
   });
+  await removeFlashcardsFromCourse(courseId);
 
-  if (id) {
-    await removeFlashcardsFromCourse(id);
-    await createFlashcards(id, courseData);
+  if (courseData.length > 0) {
+    await createFlashcards(courseId, courseData);
   }
 
-  return id;
+  return courseId;
 }
 
 export async function courseSlugExists(

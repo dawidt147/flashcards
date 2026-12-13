@@ -1,13 +1,61 @@
 @import "tailwindcss";
 
+/* Kernel tokens. Channels stay space-separated so light and dark swap on `.dark`. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --primary: oklch(51.1% .262 276.966);
-  --secondary: rgb(29, 123, 255);
+  --bg: 244 246 250;
+  --surface: 255 255 255;
+  --raised: 238 241 247;
+  --line: 220 225 235;
+  --ink: 14 19 34;
+  --muted: 84 95 120;
+  --faint: 140 149 170;
+  --cyan: 6 132 168;
+  --violet: 109 76 220;
+  --mint: 4 140 98;
+  --amber: 180 110 8;
+  --rose: 208 52 84;
+  --onaccent: 255 255 255;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: 9 13 23;
+  --surface: 14 19 32;
+  --raised: 21 27 44;
+  --line: 34 42 64;
+  --ink: 228 233 243;
+  --muted: 148 158 182;
+  --faint: 98 108 134;
+  --cyan: 94 220 240;
+  --violet: 167 139 250;
+  --mint: 110 231 183;
+  --amber: 251 191 36;
+  --rose: 251 113 133;
+  --onaccent: 6 16 26;
+  color-scheme: dark;
+}
+
+:root {
+  --background: rgb(var(--bg));
+  --foreground: rgb(var(--ink));
+  --primary: rgb(var(--cyan));
+  --secondary: rgb(var(--violet));
 }
 
 @theme inline {
+  --color-bg: rgb(var(--bg));
+  --color-surface: rgb(var(--surface));
+  --color-raised: rgb(var(--raised));
+  --color-line: rgb(var(--line));
+  --color-ink: rgb(var(--ink));
+  --color-muted: rgb(var(--muted));
+  --color-faint: rgb(var(--faint));
+  --color-cyan: rgb(var(--cyan));
+  --color-violet: rgb(var(--violet));
+  --color-mint: rgb(var(--mint));
+  --color-amber: rgb(var(--amber));
+  --color-rose: rgb(var(--rose));
+  --color-onaccent: rgb(var(--onaccent));
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
@@ -16,24 +64,25 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: oklch(0.21 0.034 264);
-    --foreground: #ededed;
-  }
-}
+@custom-variant dark (&:where(.dark, .dark *));
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-feature-settings: "ss01", "cv11";
 }
 
-a, button {
+a,
+button {
   @apply cursor-pointer;
 }
 
-/* Text-like fields: reuse across forms; override with className when needed */
+:focus-visible {
+  outline: 2px solid rgb(var(--cyan));
+  outline-offset: 2px;
+}
+
 input[type="text"],
 input[type="search"],
 input[type="email"],
@@ -43,8 +92,7 @@ input[type="tel"],
 input[type="number"],
 textarea,
 select {
-  @apply w-full rounded-md border border-zinc-300 bg-background px-3 py-2 text-sm text-foreground outline-none transition
-    placeholder:text-zinc-400 focus:border-primary focus:ring-2 focus:ring-primary/30;
+  @apply w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition placeholder:text-faint focus:border-cyan focus:ring-2 focus:ring-cyan/30;
 }
 
 textarea {
@@ -53,7 +101,7 @@ textarea {
 
 input[type="checkbox"],
 input[type="radio"] {
-  @apply h-4 w-4 shrink-0 cursor-pointer rounded border border-zinc-300 text-primary focus:ring-2 focus:ring-primary/30;
+  @apply h-4 w-4 shrink-0 cursor-pointer rounded border border-line text-cyan focus:ring-2 focus:ring-cyan/30;
 }
 
 input[type="radio"] {

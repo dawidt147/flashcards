@@ -1,22 +1,13 @@
-import Header from "@/components/sections/header";
-import Footer from "@/components/sections/footer";
-import LoginForm from "@/components/sections/login-form";
 import { Suspense } from "react";
+import { AuthScreen } from "@/features/auth/auth-screen";
+import { ThemeProvider } from "@/components/shell/theme";
 
 export default function LoginPage() {
   return (
-    <div className="flex min-h-dvh flex-col bg-background font-sans text-foreground">
-      <Header />
-      <main className="flex flex-1 flex-col justify-center px-4 py-10 sm:px-8">
-        <div className="container mx-auto flex w-full max-w-3xl flex-col items-center sm:items-start">
-          <div className="flex w-full flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-            <Suspense>
-              <LoginForm />
-            </Suspense>
-          </div>
-        </div>
-      </main>
-      <Footer />
-    </div>
+    <ThemeProvider>
+      <Suspense>
+        <AuthScreen />
+      </Suspense>
+    </ThemeProvider>
   );
 }
