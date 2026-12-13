@@ -8,11 +8,14 @@
  * @module
  */
 
+import type * as cardData from "../cardData.js";
 import type * as counters from "../counters.js";
 import type * as courses from "../courses.js";
 import type * as flashcards from "../flashcards.js";
 import type * as library from "../library.js";
+import type * as notes from "../notes.js";
 import type * as options from "../options.js";
+import type * as reviews from "../reviews.js";
 import type * as taxonomies from "../taxonomies.js";
 import type * as taxonomyRelationships from "../taxonomyRelationships.js";
 import type * as userMeta from "../userMeta.js";
@@ -25,11 +28,14 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  cardData: typeof cardData;
   counters: typeof counters;
   courses: typeof courses;
   flashcards: typeof flashcards;
   library: typeof library;
+  notes: typeof notes;
   options: typeof options;
+  reviews: typeof reviews;
   taxonomies: typeof taxonomies;
   taxonomyRelationships: typeof taxonomyRelationships;
   userMeta: typeof userMeta;

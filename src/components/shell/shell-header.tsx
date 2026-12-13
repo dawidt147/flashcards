@@ -1,13 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { FolderPlus, Plus, Search, SquareStack } from "lucide-react";
+import { FolderPlus, NotebookPen, Plus, Search, SquareStack } from "lucide-react";
 import { KernelMark } from "@/components/shell/kernel-mark";
 import { ThemeToggle } from "@/components/shell/theme";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { IconButton } from "@/components/ui/icon-button";
 import { ListRow } from "@/components/ui/list-row";
 import { sectionKey } from "@/components/shell/model";
 
@@ -15,6 +15,7 @@ type ShellHeaderProps = {
   newItemOpen: boolean;
   onToggleNewItem: () => void;
   onCreateSet: () => void;
+  onCreateNote: () => void;
   onCreateFolder: () => void;
 };
 
@@ -22,6 +23,7 @@ export function ShellHeader({
   newItemOpen,
   onToggleNewItem,
   onCreateSet,
+  onCreateNote,
   onCreateFolder,
 }: ShellHeaderProps) {
   const pathname = usePathname();
@@ -40,27 +42,23 @@ export function ShellHeader({
         <span className="text-ink">{section}</span>
       </div>
       <div className="ml-auto flex items-center gap-2">
-        <button
-          type="button"
-          aria-disabled="true"
-          title={t("comingSoon")}
-          className="hidden h-9 w-72 cursor-default items-center gap-3 rounded-md border border-line bg-surface px-3 text-sm text-faint md:flex"
+        <Link
+          href="/dashboard/search"
+          className="hidden h-9 w-72 items-center gap-3 rounded-md border border-line bg-surface px-3 text-sm text-faint md:flex"
         >
           <Search className="h-3.5 w-3.5" />
           <span className="truncate">{t("searchPlaceholder")}</span>
           <span className="ml-auto rounded border border-line px-1.5 py-0.5 font-mono text-[10px]">
             ⌘K
           </span>
-        </button>
-        <IconButton
-          className="md:hidden"
-          aria-disabled="true"
+        </Link>
+        <Link
+          href="/dashboard/search"
           aria-label={t("search")}
-          title={t("comingSoon")}
-          onClick={(event) => event.preventDefault()}
+          className="inline-grid h-9 w-9 place-items-center rounded-md border border-line text-muted md:hidden"
         >
           <Search className="h-4 w-4" />
-        </IconButton>
+        </Link>
         <ThemeToggle variant="ghost" className="lg:hidden" />
         <div className="relative">
           <Button onClick={onToggleNewItem} aria-expanded={newItemOpen}>
@@ -71,6 +69,9 @@ export function ShellHeader({
             <Card className="absolute right-0 z-30 mt-2 hidden w-60 overflow-hidden py-1 shadow-lg lg:block">
               <ListRow icon={<SquareStack className="h-4 w-4" />} onClick={onCreateSet}>
                 {t("newFlashcardSet")}
+              </ListRow>
+              <ListRow icon={<NotebookPen className="h-4 w-4" />} onClick={onCreateNote}>
+                {t("newNote")}
               </ListRow>
               <ListRow icon={<FolderPlus className="h-4 w-4" />} onClick={onCreateFolder}>
                 {t("newFolder")}

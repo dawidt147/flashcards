@@ -114,6 +114,7 @@ export async function saveFlashcardSet(input: EditorSaveInput): Promise<EditorSa
 
     cards.push({
       id: `card-${index}`,
+      kind: "language",
       term,
       definition,
       termLanguage: termLanguage.data,

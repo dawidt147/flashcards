@@ -44,6 +44,7 @@ export interface LanguageChooserProps {
 
 export interface Flashcard {
   id: string;
+  kind?: "language";
   term?: string;
   definition?: string;
   termLanguage?: Language;

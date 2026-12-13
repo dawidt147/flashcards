@@ -7,9 +7,16 @@ export type ShellUser = {
 export type ShellSection =
   | "home"
   | "library"
+  | "search"
+  | "progress"
   | "newFlashcardSet"
   | "editSet"
-  | "study";
+  | "study"
+  | "set"
+  | "newNote"
+  | "editNote"
+  | "note"
+  | "settings";
 
 export const subjectColors = [
   "bg-mint",
@@ -20,7 +27,10 @@ export const subjectColors = [
 ] as const;
 
 export function isSessionPath(pathname: string) {
-  return /^\/dashboard\/flashcards\/[^/]+\/(?!edit$)[^/]+$/.test(pathname);
+  return (
+    pathname === "/dashboard/review" ||
+    /^\/dashboard\/flashcards\/[^/]+\/[^/]+\/(study|practice)$/.test(pathname)
+  );
 }
 
 export function sectionKey(pathname: string): ShellSection {
@@ -28,16 +38,44 @@ export function sectionKey(pathname: string): ShellSection {
     return "library";
   }
 
+  if (pathname.startsWith("/dashboard/search")) {
+    return "search";
+  }
+
+  if (pathname.startsWith("/dashboard/progress")) {
+    return "progress";
+  }
+
+  if (pathname.startsWith("/dashboard/settings")) {
+    return "settings";
+  }
+
   if (pathname.startsWith("/dashboard/create-set")) {
     return "newFlashcardSet";
+  }
+
+  if (pathname.startsWith("/dashboard/notes/new")) {
+    return "newNote";
+  }
+
+  if (pathname.startsWith("/dashboard/notes") && pathname.endsWith("/edit")) {
+    return "editNote";
+  }
+
+  if (pathname.startsWith("/dashboard/notes")) {
+    return "note";
   }
 
   if (pathname.includes("/edit")) {
     return "editSet";
   }
 
-  if (pathname.startsWith("/dashboard/flashcards")) {
+  if (pathname.endsWith("/study")) {
     return "study";
+  }
+
+  if (pathname.startsWith("/dashboard/flashcards")) {
+    return "set";
   }
 
   return "home";

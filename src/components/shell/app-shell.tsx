@@ -33,6 +33,18 @@ export function AppShell({ folders, user, children }: AppShellProps) {
   }, [pathname]);
 
   useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        router.push("/dashboard/search");
+      }
+    };
+
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [router]);
+
+  useEffect(() => {
     if (!newItemOpen && !accountOpen) {
       return;
     }
@@ -51,6 +63,11 @@ export function AppShell({ folders, user, children }: AppShellProps) {
   function createSet() {
     setNewItemOpen(false);
     router.push("/dashboard/create-set");
+  }
+
+  function createNote() {
+    setNewItemOpen(false);
+    router.push("/dashboard/notes/new");
   }
 
   function createFolder() {
@@ -93,6 +110,7 @@ export function AppShell({ folders, user, children }: AppShellProps) {
               setAccountOpen(false);
             }}
             onCreateSet={createSet}
+            onCreateNote={createNote}
             onCreateFolder={createFolder}
           />
           <div className="mx-auto w-full max-w-[1180px] flex-1 px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pt-8 lg:pb-8">
@@ -111,6 +129,7 @@ export function AppShell({ folders, user, children }: AppShellProps) {
           open={newItemOpen}
           onClose={() => setNewItemOpen(false)}
           onCreateSet={createSet}
+          onCreateNote={createNote}
           onCreateFolder={createFolder}
         />
         <AccountSheet

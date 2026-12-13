@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Undo2, Volume2, X } from "lucide-react";
+import { saveStudySession } from "@/lib/actions/reviews";
 import { speak } from "@/lib/actions/speach";
 import { ThemeToggle } from "@/components/shell/theme";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import type { Language } from "@/types/interfaces";
 
 export type StudyCard = {
   id: string;
+  courseId?: string;
   term: string;
   definition: string;
   termLanguage?: Language;
@@ -27,8 +29,9 @@ type Grade = {
 
 type SessionScreenProps = {
   title: string;
+  courseId: string;
   cards: StudyCard[];
-  editHref: string;
+  editHref?: string;
   exitHref: string;
   dashboardHref: string;
 };
@@ -58,6 +61,7 @@ function formatDuration(ms: number) {
 
 export function SessionScreen({
   title,
+  courseId,
   cards,
   editHref,
   exitHref,
@@ -72,7 +76,10 @@ export function SessionScreen({
   const [phase, setPhase] = useState<"session" | "results">(cards.length ? "session" : "results");
   const [promptSide, setPromptSide] = useState<"term" | "definition">("term");
   const startedAt = useRef(Date.now());
+  const sessionId = useRef(crypto.randomUUID());
+  const savedSession = useRef<string | null>(null);
   const [elapsedMs, setElapsedMs] = useState(0);
+  const [saveState, setSaveState] = useState<"idle" | "saved" | "error">("idle");
 
   const card = queue[index];
   const answerSide = promptSide === "term" ? "definition" : "term";
@@ -120,11 +127,14 @@ export function SessionScreen({
       }
 
       if (event.key === "p" || event.key === "P") {
-        speakSide(prompt, promptLanguage);
+        speakSide(
+          revealed ? answer : prompt,
+          revealed ? sideLanguage(card, answerSide) : promptLanguage,
+        );
         return;
       }
 
-      if (event.key === "b" || event.key === "B") {
+      if (event.key === "d" || event.key === "D") {
         setPromptSide((side) => (side === "term" ? "definition" : "term"));
         setRevealed(false);
         return;
@@ -174,9 +184,52 @@ export function SessionScreen({
     setRevealed(false);
   }
 
+  useEffect(() => {
+    if (phase !== "results" || grades.length === 0 || savedSession.current === sessionId.current) {
+      return;
+    }
+
+    const id = sessionId.current;
+    savedSession.current = id;
+    const elapsedMs = Date.now() - startedAt.current;
+    const groups = new Map<string, Array<{ cardId: string; term: string; grade: GradeKey }>>();
+
+    for (const grade of grades) {
+      const card = queue.find((item) => item.id === grade.cardId);
+      const owner = card?.courseId ?? courseId;
+      const bucket = groups.get(owner) ?? [];
+      bucket.push({
+        cardId: grade.cardId,
+        term: card?.term ?? "",
+        grade: grade.grade,
+      });
+      groups.set(owner, bucket);
+    }
+
+    void Promise.all(
+      [...groups].map(([owner, reviews]) =>
+        saveStudySession({
+          courseId: owner,
+          sessionId: id,
+          elapsedMs,
+          reviews,
+        }),
+      ),
+    ).then(
+      (results) => setSaveState(results.every((result) => result.ok) ? "saved" : "error"),
+      () => setSaveState("error"),
+    );
+  }, [phase, courseId, grades, queue]);
+
   function undo() {
     if (grades.length === 0) {
       return;
+    }
+
+    if (phase === "results") {
+      sessionId.current = crypto.randomUUID();
+      savedSession.current = null;
+      setSaveState("idle");
     }
 
     const next = grades.slice(0, -1);
@@ -195,6 +248,9 @@ export function SessionScreen({
     }
 
     startedAt.current = Date.now();
+    sessionId.current = crypto.randomUUID();
+    savedSession.current = null;
+    setSaveState("idle");
     setElapsedMs(0);
     setQueue(missed);
     setGrades([]);
@@ -231,6 +287,7 @@ export function SessionScreen({
         queue={queue}
         grades={grades}
         elapsedMs={elapsedMs}
+        saveState={saveState}
         editHref={editHref}
         exitHref={exitHref}
         dashboardHref={dashboardHref}
@@ -244,27 +301,32 @@ export function SessionScreen({
   const progress = queue.length === 0 ? 0 : (grades.length / queue.length) * 100;
 
   return (
-    <SessionChrome title={title} editHref={editHref} exitHref={exitHref}>
-      <div className="mx-auto w-full max-w-3xl px-4">
-        <div className="mt-4 h-1 overflow-hidden rounded-full bg-raised">
-          <div className="h-full bg-cyan" style={{ width: `${progress}%` }} />
+    <SessionChrome
+      title={title}
+      editHref={editHref}
+      exitHref={exitHref}
+      progress={
+        <div className="mt-3">
+          <div className="flex items-center gap-3">
+            <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-raised">
+              <div className="h-full bg-cyan" style={{ width: `${progress}%` }} />
+            </div>
+            <p className="shrink-0 font-mono text-xs text-muted">
+              {index + 1} / {queue.length}
+              <span className="text-faint"> · {formatDuration(elapsedMs)}</span>
+            </p>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            {gradeOrder.map((grade) => (
+              <span key={grade} className="inline-flex items-center gap-1.5 font-mono text-[11px] text-muted">
+                <span className={cn("h-1.5 w-1.5 rounded-full", gradeTone[grade])} />
+                {counts[grade]}
+              </span>
+            ))}
+          </div>
         </div>
-        <div className="mt-3 flex items-center justify-between gap-3">
-          <p className="font-mono text-[11px] text-faint">
-            {index + 1} / {queue.length}
-          </p>
-          <p className="font-mono text-[11px] text-faint">{formatDuration(elapsedMs)}</p>
-        </div>
-        <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1">
-          {gradeOrder.map((grade) => (
-            <span key={grade} className="inline-flex items-center gap-1.5 font-mono text-[11px] text-muted">
-              <span className={cn("h-1.5 w-1.5 rounded-full", gradeTone[grade])} />
-              {t(grade)} {counts[grade]}
-            </span>
-          ))}
-        </div>
-      </div>
-
+      }
+    >
       <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-4 py-8">
         <article className="w-full rounded-2xl border border-line bg-surface px-6 py-14 text-center sm:px-10">
           <p className="font-mono text-[11px] tracking-wider text-faint uppercase">
@@ -302,20 +364,29 @@ export function SessionScreen({
             <Undo2 className="h-3.5 w-3.5" />
             {t("undo")}
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setPromptSide((side) => (side === "term" ? "definition" : "term"));
-              setRevealed(false);
-            }}
-            className="ml-auto text-sm text-muted hover:text-ink"
-          >
-            {t(promptSide)} → {t(answerSide)}
-          </button>
+          <div className="ml-auto flex h-9 rounded-md border border-line p-0.5 font-mono text-[11px]">
+            {(["term", "definition"] as const).map((side) => (
+              <button
+                key={side}
+                type="button"
+                aria-pressed={promptSide === side}
+                onClick={() => {
+                  setPromptSide(side);
+                  setRevealed(false);
+                }}
+                className={cn(
+                  "rounded px-2.5",
+                  promptSide === side ? "bg-raised text-ink" : "text-muted",
+                )}
+              >
+                {t(side)}
+              </button>
+            ))}
+          </div>
         </div>
 
         {revealed ? (
-          <div className="mt-4 grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="mt-4 grid w-full grid-cols-4 gap-2">
             {gradeOrder.map((grade, gradeIndex) => (
               <button
                 key={grade}
@@ -335,7 +406,7 @@ export function SessionScreen({
           <button
             type="button"
             onClick={() => setRevealed(true)}
-            className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-line bg-surface text-sm font-medium hover:bg-raised"
+            className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-xl border border-line bg-raised text-sm font-medium hover:border-faint sm:mx-auto sm:w-auto sm:min-w-64"
           >
             {t("showAnswer")}
             <kbd className="rounded border border-line px-1.5 font-mono text-[10px] text-faint">space</kbd>
@@ -347,7 +418,7 @@ export function SessionScreen({
         <span>space {t("showAnswer")}</span>
         <span>1–4 {t("rate")}</span>
         <span>P {t("speak")}</span>
-        <span>B {t("direction")}</span>
+        <span>D {t("direction")}</span>
         <span>esc {t("exit")}</span>
       </p>
     </SessionChrome>
@@ -359,6 +430,7 @@ function Results({
   queue,
   grades,
   elapsedMs,
+  saveState,
   editHref,
   exitHref,
   dashboardHref,
@@ -369,7 +441,8 @@ function Results({
   queue: StudyCard[];
   grades: Grade[];
   elapsedMs: number;
-  editHref: string;
+  saveState: "idle" | "saved" | "error";
+  editHref?: string;
   exitHref: string;
   dashboardHref: string;
   onReview: () => void;
@@ -389,7 +462,9 @@ function Results({
       <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
         <p className="font-mono text-[11px] tracking-wider text-mint uppercase">{t("complete")}</p>
         <h1 className="mt-2 text-4xl font-semibold tracking-tight">{t("reviewed", { count: grades.length })}</h1>
-        <p className="mt-2 max-w-xl text-sm text-muted">{t("notSaved")}</p>
+        <p className="mt-2 max-w-xl text-sm text-muted">
+          {saveState === "error" ? t("saveError") : saveState === "saved" ? t("saved") : t("saving")}
+        </p>
         <div className="mt-6 flex flex-wrap gap-2">
           {mistakes.length > 0 ? (
             <Button variant="secondary" onClick={onReview}>
@@ -449,30 +524,37 @@ function SessionChrome({
   title,
   editHref,
   exitHref,
+  progress,
   children,
 }: {
   title: string;
-  editHref: string;
+  editHref?: string;
   exitHref: string;
+  progress?: ReactNode;
   children: ReactNode;
 }) {
   const t = useTranslations("SessionPage");
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex items-center gap-3 px-4 pt-4">
-        <a
-          href={exitHref}
-          aria-label={t("exit")}
-          className="grid h-9 w-9 place-items-center rounded-full border border-line text-muted hover:text-ink"
-        >
-          <X className="h-4 w-4" />
-        </a>
-        <p className="min-w-0 flex-1 truncate text-sm font-medium">{title}</p>
-        <a href={editHref} className="text-sm text-muted hover:text-ink">
-          {t("edit")}
-        </a>
-        <ThemeToggle variant="ghost" />
+      <header className="border-b border-line bg-bg/80 px-4 py-3 backdrop-blur">
+        <div className="flex items-center gap-3">
+          <a
+            href={exitHref}
+            aria-label={t("exit")}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line text-muted hover:text-ink"
+          >
+            <X className="h-4 w-4" />
+          </a>
+          <p className="min-w-0 flex-1 truncate text-sm font-medium">{title}</p>
+          {editHref ? (
+            <a href={editHref} className="text-sm text-muted hover:text-ink">
+              {t("edit")}
+            </a>
+          ) : null}
+          <ThemeToggle variant="ghost" />
+        </div>
+        {progress}
       </header>
       {children}
     </div>

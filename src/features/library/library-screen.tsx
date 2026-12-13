@@ -11,7 +11,17 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/ui/cn";
 
-type LibraryTab = "flashcards" | "tests" | "folders";
+type LibraryTab = "flashcards" | "notes" | "tests" | "folders";
+
+type LibraryNote = {
+  id: string;
+  title: string;
+  href: string;
+  primaryLanguage: "english" | "polish";
+  secondaryLanguage: "english" | "polish";
+  paragraphCount: number;
+  readAt: number | null;
+};
 type SortKey = "recent" | "name";
 type ViewKey = "grid" | "list";
 
@@ -34,9 +44,11 @@ function toneFor(index: number) {
 export function LibraryScreen({
   folders,
   sets,
+  notes,
 }: {
   folders: LibraryFolder[];
   sets: LibrarySet[];
+  notes: LibraryNote[];
 }) {
   const t = useTranslations("LibraryPage");
   const { openModal } = useModal();
@@ -45,18 +57,14 @@ export function LibraryScreen({
   const pathname = usePathname();
   const folderSlug = params.get("folder");
   const activeFolder = folders.find((folder) => folder.slug === folderSlug) ?? null;
-  const [tab, setTab] = useState<LibraryTab>("flashcards");
+  const tabParam = params.get("tab");
+  const tab: LibraryTab =
+    tabParam === "notes" || tabParam === "tests" || tabParam === "folders" ? tabParam : "flashcards";
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("recent");
   const [view, setView] = useState<ViewKey>("grid");
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
   const [, startTransition] = useTransition();
-
-  useEffect(() => {
-    if (folderSlug) {
-      setTab("flashcards");
-    }
-  }, [folderSlug]);
 
   useEffect(() => {
     setOverrides({});
@@ -69,9 +77,21 @@ export function LibraryScreen({
     } else {
       next.delete("folder");
     }
+    next.delete("tab");
     const search = next.toString();
     router.replace(search ? `${pathname}?${search}` : pathname, { scroll: false });
-    setTab("flashcards");
+  }
+
+  function selectTab(nextTab: LibraryTab) {
+    const next = new URLSearchParams(params.toString());
+    if (nextTab === "flashcards") {
+      next.delete("tab");
+    } else {
+      next.set("tab", nextTab);
+      next.delete("folder");
+    }
+    const search = next.toString();
+    router.replace(search ? `${pathname}?${search}` : pathname, { scroll: false });
   }
 
   function isLinked(set: LibrarySet, slug: string) {
@@ -145,16 +165,16 @@ export function LibraryScreen({
             {t("title")}
           </h1>
         </div>
-        <div className="grid grid-cols-3 rounded-lg border border-line bg-surface p-1 text-sm font-medium" role="tablist">
-          {(["flashcards", "tests", "folders"] as const).map((item) => (
+        <div className="grid grid-cols-4 rounded-lg border border-line bg-surface p-1 text-xs font-medium sm:text-sm" role="tablist">
+          {(["flashcards", "notes", "tests", "folders"] as const).map((item) => (
             <button
               key={item}
               type="button"
               role="tab"
               aria-selected={tab === item}
-              onClick={() => setTab(item)}
+              onClick={() => selectTab(item)}
               className={cn(
-                "h-8 rounded-md px-3",
+                "h-8 rounded-md px-1 text-[11px] sm:px-3 sm:text-sm",
                 tab === item ? "bg-raised text-ink" : "text-muted hover:text-ink",
               )}
             >
@@ -163,6 +183,8 @@ export function LibraryScreen({
           ))}
         </div>
       </div>
+
+      {tab === "notes" ? <NotesList notes={notes} /> : null}
 
       {tab === "tests" ? (
         <div className="mt-6">
@@ -466,6 +488,55 @@ function SetCard({
         onCreateFolder={onCreateFolder}
       />
     </article>
+  );
+}
+
+function NotesList({ notes }: { notes: LibraryNote[] }) {
+  const t = useTranslations("LibraryPage");
+  const languages = useTranslations("Common");
+  const ordered = [...notes].sort((left, right) => left.title.localeCompare(right.title));
+
+  if (ordered.length === 0) {
+    return (
+      <div className="mt-6">
+        <EmptyState
+          title={t("emptyNotesTitle")}
+          body={t("emptyNotesBody")}
+          action={
+            <a href="/dashboard/notes/new" className="inline-flex h-9 items-center rounded-md bg-cyan px-3 text-sm font-medium text-onaccent">
+              {t("newNote")}
+            </a>
+          }
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-5">
+      <div className="mb-3 flex justify-end">
+        <a href="/dashboard/notes/new" className="text-sm text-cyan">
+          {t("newNote")}
+        </a>
+      </div>
+      <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+        {ordered.map((note) => (
+            <li key={note.id}>
+              <a href={note.href} className="block px-4 py-3 hover:bg-raised">
+                <p className="font-medium">{note.title}</p>
+                <p className="mt-1 font-mono text-[11px] text-muted">
+                  {languages(`language.${note.primaryLanguage}`)}
+                  {" → "}
+                  {languages(`language.${note.secondaryLanguage}`)}
+                  {" · "}
+                  {t("paragraphs", { count: note.paragraphCount })}
+                  {note.readAt ? ` · ${t("read")}` : ""}
+                </p>
+              </a>
+            </li>
+          ))}
+      </ul>
+    </div>
   );
 }
 

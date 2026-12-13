@@ -23,9 +23,19 @@ export async function getFlashcardsByCourseKey(
   });
 }
 
+export type LanguageCardData = {
+  kind?: "language";
+  id?: string;
+  term: string;
+  definition: string;
+  termLanguage: "english" | "polish";
+  definitionLanguage: "english" | "polish";
+  order?: number;
+};
+
 export async function createFlashcard(
   courseId: Id<"courses">,
-  data: object
+  data: LanguageCardData,
 ): Promise<Id<"flashcards">> {
   const client = getConvexClient();
   const flashcardId = await client.mutation(api.flashcards.createFlashcard, {
@@ -54,7 +64,19 @@ export async function createFlashcards(
   }
 
   for (const flashcard of courseData) {
-    await createFlashcard(courseId, flashcard);
+    if (!flashcard.term || !flashcard.definition || !flashcard.termLanguage || !flashcard.definitionLanguage) {
+      continue;
+    }
+
+    await createFlashcard(courseId, {
+      kind: "language",
+      id: flashcard.id,
+      term: flashcard.term,
+      definition: flashcard.definition,
+      termLanguage: flashcard.termLanguage,
+      definitionLanguage: flashcard.definitionLanguage,
+      order: flashcard.order,
+    });
   }
 
   return true;

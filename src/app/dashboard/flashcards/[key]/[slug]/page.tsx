@@ -1,18 +1,24 @@
 import { notFound } from "next/navigation";
-import { SessionScreen } from "@/features/study/session-screen";
+import { auth } from "@/root/auth";
+import { SetScreen } from "@/features/sets/set-screen";
 import { readStoredCards } from "@/lib/flashcards/read";
 import { getCourseByKey } from "@/lib/convex/courses";
-import { getFlashcardsByCourseKey } from "@/lib/convex/flashcards";
-import { languageSchema } from "@/types/interfaces";
+import { getFlashcardsByCourseId } from "@/lib/convex/flashcards";
+import { getTaxonomiesByAuthorId } from "@/lib/convex/taxonomies";
+import { getTaxonomyRelationshipsByCourseId } from "@/lib/convex/taxonomyRelationships";
+import { getUserByEmail } from "@/lib/convex/users";
+import { languageSchema, type Language } from "@/types/interfaces";
 
-type StudyPageProps = {
-  params: Promise<{
-    key: string;
-    slug: string;
-  }>;
+type SetPageProps = {
+  params: Promise<{ key: string; slug: string }>;
 };
 
-export default async function StudyPage({ params }: StudyPageProps) {
+function languageOf(value: string | undefined): Language | undefined {
+  const parsed = languageSchema.safeParse(value);
+  return parsed.success ? parsed.data : undefined;
+}
+
+export default async function SetPage({ params }: SetPageProps) {
   const { key: keyParam, slug } = await params;
   const key = Number(keyParam);
 
@@ -20,26 +26,43 @@ export default async function StudyPage({ params }: StudyPageProps) {
     notFound();
   }
 
+  const session = await auth();
+  const email = session?.user?.email ?? "";
+  const user = email ? await getUserByEmail(email) : null;
   const course = await getCourseByKey(key);
 
-  if (!course || course.slug !== slug || course.type !== "flashcards") {
+  if (!user?._id || !course || course.slug !== slug || course.type !== "flashcards" || course.authorId !== user._id) {
     notFound();
   }
 
-  const stored = readStoredCards((await getFlashcardsByCourseKey(key)) ?? []);
+  const [docs, folders, relationships] = await Promise.all([
+    getFlashcardsByCourseId(course._id),
+    getTaxonomiesByAuthorId(user._id, "folder"),
+    getTaxonomyRelationshipsByCourseId(course._id),
+  ]);
+  const cards = readStoredCards(docs);
+  const linked = relationships.find((relationship) =>
+    folders.some((folder) => folder._id === relationship.taxonomyId),
+  );
+  const folder = folders.find((item) => item._id === linked?.taxonomyId);
+  const first = cards[0];
 
   return (
-    <SessionScreen
+    <SetScreen
       title={course.title}
+      description={course.description}
+      folderTitle={folder?.title ?? null}
+      termLanguage={languageOf(first?.termLanguage)}
+      definitionLanguage={languageOf(first?.definitionLanguage)}
+      studyHref={`/dashboard/flashcards/${key}/${slug}/study`}
+      practiceHref={`/dashboard/flashcards/${key}/${slug}/practice`}
       editHref={`/dashboard/flashcards/${key}/edit`}
-      exitHref="/dashboard/library"
-      dashboardHref="/dashboard"
-      cards={stored.map((card) => ({
+      cards={cards.map((card) => ({
         id: card.id,
         term: card.term,
         definition: card.definition,
-        termLanguage: languageSchema.safeParse(card.termLanguage).data,
-        definitionLanguage: languageSchema.safeParse(card.definitionLanguage).data,
+        termLanguage: languageOf(card.termLanguage),
+        definitionLanguage: languageOf(card.definitionLanguage),
       }))}
     />
   );

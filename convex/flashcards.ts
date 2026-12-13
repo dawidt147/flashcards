@@ -1,11 +1,12 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
+import { languageCardData } from "./cardData";
 
 export const createFlashcard = mutation({
   args: {
     courseId: v.id("courses"),
     //templateId: v.id("templates"),
-    data: v.any()
+    data: languageCardData,
   },
   handler: async (ctx, args) => {
     return await ctx.db.insert("flashcards", { 

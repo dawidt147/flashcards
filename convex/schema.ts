@@ -1,5 +1,6 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { languageCardData } from "./cardData";
 
 // Define a messages table with an index.
 export default defineSchema({
@@ -25,8 +26,45 @@ export default defineSchema({
   flashcards: defineTable({
     courseId: v.id("courses"),
     //templateId: v.id("templates"),
-    data: v.any(),
+    data: languageCardData,
   }).index("byCourseId", ["courseId"]),
+
+  notes: defineTable({
+    authorId: v.id("users"),
+    slug: v.string(),
+    title: v.string(),
+    titleSecondary: v.string(),
+    primaryLanguage: v.union(v.literal("english"), v.literal("polish")),
+    secondaryLanguage: v.union(v.literal("english"), v.literal("polish")),
+    updatedAt: v.number(),
+    readAt: v.optional(v.number()),
+  })
+    .index("byAuthorId", ["authorId"])
+    .index("byAuthorIdAndSlug", ["authorId", "slug"]),
+
+  noteParagraphs: defineTable({
+    noteId: v.id("notes"),
+    order: v.number(),
+    primary: v.string(),
+    secondary: v.string(),
+  }).index("byNoteId", ["noteId"]),
+
+  reviews: defineTable({
+    userId: v.id("users"),
+    courseId: v.id("courses"),
+    cardId: v.string(),
+    term: v.string(),
+    grade: v.union(
+      v.literal("again"),
+      v.literal("hard"),
+      v.literal("good"),
+      v.literal("easy"),
+    ),
+    sessionId: v.string(),
+    elapsedMs: v.number(),
+  })
+    .index("byUserId", ["userId"])
+    .index("byUserIdAndSessionId", ["userId", "sessionId"]),
 
   options: defineTable({
     name: v.string(),

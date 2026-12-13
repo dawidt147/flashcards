@@ -20,6 +20,14 @@ export async function findUserByEmailOrUsername(
   return await getConvexClient().query(api.users.getUserByUsername, { userName });
 }
 
+export async function updateUsername(userId: Id<"users">, userName: string) {
+  return await getConvexClient().mutation(api.users.updateUsername, { userId, userName });
+}
+
+export async function updatePassword(userId: Id<"users">, password: string) {
+  return await getConvexClient().mutation(api.users.updatePassword, { userId, password });
+}
+
 export async function activateUser(userId: Id<"users">) {
   return await getConvexClient().mutation(api.users.activateUser, { userId });
 }

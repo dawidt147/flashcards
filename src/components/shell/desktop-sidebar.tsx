@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -49,6 +48,8 @@ export function DesktopSidebar({
   const name = displayName(user);
   const homeActive = pathname === "/dashboard";
   const libraryActive = pathname.startsWith("/dashboard/library");
+  const searchActive = pathname.startsWith("/dashboard/search");
+  const progressActive = pathname.startsWith("/dashboard/progress");
 
   return (
     <aside className="sticky top-0 z-30 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface lg:flex">
@@ -79,9 +80,30 @@ export function DesktopSidebar({
           <Layers className="h-4 w-4" />
           {t("library")}
         </Link>
-        <UnavailableItem icon={<Search className="h-4 w-4" />} label={t("search")} hint={t("comingSoon")} />
-        <UnavailableItem icon={<ChartLine className="h-4 w-4" />} label={t("progress")} hint={t("comingSoon")} />
-        <UnavailableItem icon={<SlidersHorizontal className="h-4 w-4" />} label={t("settings")} hint={t("comingSoon")} />
+        <Link
+          href="/dashboard/search"
+          aria-current={searchActive ? "page" : undefined}
+          className={navClass(searchActive)}
+        >
+          <Search className={cn("h-4 w-4", searchActive && "text-cyan")} />
+          {t("search")}
+        </Link>
+        <Link
+          href="/dashboard/progress"
+          aria-current={progressActive ? "page" : undefined}
+          className={navClass(progressActive)}
+        >
+          <ChartLine className={cn("h-4 w-4", progressActive && "text-cyan")} />
+          {t("progress")}
+        </Link>
+        <Link
+          href="/dashboard/settings"
+          aria-current={pathname.startsWith("/dashboard/settings") ? "page" : undefined}
+          className={navClass(pathname.startsWith("/dashboard/settings"))}
+        >
+          <SlidersHorizontal className={cn("h-4 w-4", pathname.startsWith("/dashboard/settings") && "text-cyan")} />
+          {t("settings")}
+        </Link>
       </nav>
 
       <div className="mt-7 flex min-h-0 flex-1 flex-col px-3">
@@ -144,6 +166,12 @@ export function DesktopSidebar({
           <Card className="absolute right-3 bottom-full left-3 z-30 mb-2 overflow-hidden p-3 shadow-lg">
             <p className="truncate text-sm font-medium">{name}</p>
             <p className="truncate font-mono text-[10px] text-faint">{user.email}</p>
+            <Link
+              href="/dashboard/settings"
+              className="mt-3 flex h-9 items-center justify-center rounded-md border border-line text-sm font-medium hover:bg-raised"
+            >
+              {t("settings")}
+            </Link>
             <Button
               variant="secondary"
               className="mt-3 w-full"
@@ -184,26 +212,5 @@ function navClass(active: boolean) {
     active
       ? "bg-raised font-medium text-ink"
       : "text-muted hover:bg-raised/70 hover:text-ink",
-  );
-}
-
-function UnavailableItem({
-  icon,
-  label,
-  hint,
-}: {
-  icon: ReactNode;
-  label: string;
-  hint: string;
-}) {
-  return (
-    <div
-      className="flex items-center gap-3 rounded-md px-3 py-2 text-faint"
-      title={hint}
-      aria-disabled="true"
-    >
-      {icon}
-      <span>{label}</span>
-    </div>
   );
 }

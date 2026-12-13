@@ -1,0 +1,49 @@
+import { notFound } from "next/navigation";
+import { auth } from "@/root/auth";
+import { SessionScreen } from "@/features/study/session-screen";
+import { readStoredCards } from "@/lib/flashcards/read";
+import { getCourseByKey } from "@/lib/convex/courses";
+import { getFlashcardsByCourseKey } from "@/lib/convex/flashcards";
+import { getUserByEmail } from "@/lib/convex/users";
+import { languageSchema } from "@/types/interfaces";
+
+type StudyPageProps = {
+  params: Promise<{ key: string; slug: string }>;
+};
+
+export default async function StudyPage({ params }: StudyPageProps) {
+  const { key: keyParam, slug } = await params;
+  const key = Number(keyParam);
+
+  if (!Number.isInteger(key) || key <= 0) {
+    notFound();
+  }
+
+  const session = await auth();
+  const email = session?.user?.email ?? "";
+  const user = email ? await getUserByEmail(email) : null;
+  const course = await getCourseByKey(key);
+
+  if (!user?._id || !course || course.slug !== slug || course.type !== "flashcards" || course.authorId !== user._id) {
+    notFound();
+  }
+
+  const stored = readStoredCards((await getFlashcardsByCourseKey(key)) ?? []);
+
+  return (
+    <SessionScreen
+      title={course.title}
+      courseId={course._id}
+      editHref={`/dashboard/flashcards/${key}/edit`}
+      exitHref={course.permalink}
+      dashboardHref="/dashboard"
+      cards={stored.map((card) => ({
+        id: card.id,
+        term: card.term,
+        definition: card.definition,
+        termLanguage: languageSchema.safeParse(card.termLanguage).data,
+        definitionLanguage: languageSchema.safeParse(card.definitionLanguage).data,
+      }))}
+    />
+  );
+}

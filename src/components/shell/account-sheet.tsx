@@ -43,7 +43,13 @@ export function AccountSheet({ open, user, onClose }: AccountSheetProps) {
             <p className="truncate font-mono text-[11px] text-faint">{user.email}</p>
           </div>
         </div>
-        <div className="px-4 pb-2">
+        <div className="space-y-2 px-4 pb-2">
+          <a
+            href="/dashboard/settings"
+            className="flex h-[52px] items-center justify-center rounded-md border border-line text-[17px] font-medium hover:bg-raised"
+          >
+            {t("settings")}
+          </a>
           <Button
             variant="secondary"
             className="h-[52px] w-full text-[17px]"

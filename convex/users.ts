@@ -46,6 +46,49 @@ export const getUserByUsername = query({
     },
 });
 
+export const updateUsername = mutation({
+  args: {
+    userId: v.id("users"),
+    userName: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const user = await ctx.db.get("users", args.userId);
+
+    if (!user) {
+      return false;
+    }
+
+    const taken = await ctx.db
+      .query("users")
+      .withIndex("byUsername", (q) => q.eq("userName", args.userName))
+      .first();
+
+    if (taken && taken._id !== user._id) {
+      return false;
+    }
+
+    await ctx.db.patch("users", args.userId, { userName: args.userName });
+    return true;
+  },
+});
+
+export const updatePassword = mutation({
+  args: {
+    userId: v.id("users"),
+    password: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const user = await ctx.db.get("users", args.userId);
+
+    if (!user) {
+      return false;
+    }
+
+    await ctx.db.patch("users", args.userId, { password: args.password });
+    return true;
+  },
+});
+
 export const activateUser = mutation({
   args: {
     userId: v.id("users")

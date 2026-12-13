@@ -34,6 +34,9 @@
     "searchPlaceholder": "Search words, notes, code…",
     "newItem": "New item",
     "newFlashcardSet": "New flashcard set",
+    "newNote": "New note",
+    "editNote": "Edit note",
+    "note": "Note",
     "newFolder": "New folder",
     "addToKernel": "Add to Kernel",
     "toggleTheme": "Toggle theme",
@@ -48,7 +51,8 @@
     "noSubjects": "No subjects yet",
     "noSubjectsBody": "Folders you add show up here.",
     "study": "Study",
-    "editSet": "Edit set"
+    "editSet": "Edit set",
+    "set": "Set"
   },
   "HomePage": {
     "eyebrow": "Learn faster",
@@ -97,13 +101,37 @@
     }
   },
   "DashboardPage": {
-    "loggedInAs": "Logged in as: {email}"
+    "today": "Today",
+    "greetingMorning": "Good morning, {name}",
+    "greetingAfternoon": "Good afternoon, {name}",
+    "greetingEvening": "Good evening, {name}",
+    "queue": "Review queue",
+    "dueLabel": "items due",
+    "dueBody": "Nothing is due. Cards you have not studied yet stay out of this queue.",
+    "dueReady": "These cards are ready for another look.",
+    "startReview": "Start review",
+    "reviewTitle": "Review",
+    "unfiled": "No folder",
+    "dueOnSet": "{count, plural, one {# due} other {# due}}",
+    "continue": "Continue",
+    "seeAll": "See all",
+    "study": "Study",
+    "recent": "Recent sets",
+    "library": "Library",
+    "terms": "{count, plural, one {# term} other {# terms}}",
+    "noSetsTitle": "No sets yet",
+    "noSetsBody": "Create a set, then open it from here.",
+    "newSet": "New set",
+    "continueEmptyTitle": "Nothing to continue",
+    "continueEmptyBody": "Your sets have no cards yet. Add a term and a definition.",
+    "recentRest": "Nothing else yet."
   },
   "LibraryPage": {
     "title": "Library",
     "eyebrow": "subjects → sets → cards",
     "tabs": {
       "flashcards": "Flashcards",
+      "notes": "Notes",
       "tests": "Tests",
       "folders": "Folders"
     },
@@ -129,6 +157,11 @@
     "emptySearch": "Nothing matches “{query}”.",
     "emptyTestsTitle": "No tests yet",
     "emptyTestsBody": "This tab stays here until tests exist.",
+    "emptyNotesTitle": "No notes yet",
+    "emptyNotesBody": "A note is something you write in two languages.",
+    "newNote": "New note",
+    "paragraphs": "{count, plural, one {# paragraph} other {# paragraphs}}",
+    "read": "Read",
     "emptyFoldersTitle": "No folders yet",
     "emptyFoldersBody": "A folder shows only the sets you file in it.",
     "newFolder": "New folder",
@@ -142,6 +175,67 @@
       "thisWeek": "This week",
       "monthYear": "In {date}"
     }
+  },
+  "SetPage": {
+    "study": "Study",
+    "practice": "Practice",
+    "edit": "Edit",
+    "terms": "{count, plural, one {# term} other {# terms}}",
+    "filterLabel": "Filter this set",
+    "filterPlaceholder": "Filter by term or definition",
+    "emptyTitle": "This set has no cards",
+    "emptyBody": "Add a term and a definition, then come back.",
+    "noMatches": "Nothing matches “{query}”.",
+    "speak": "Play audio",
+    "editCard": "Edit card",
+    "term": "Term",
+    "definition": "Definition",
+    "items": "items",
+    "showing": "Showing {shown} of {total}"
+  },
+  "PracticePage": {
+    "exit": "Exit",
+    "edit": "Edit",
+    "type": "Type the answer",
+    "term": "Term",
+    "definition": "Definition",
+    "promptSide": "Prompt",
+    "prompt": "Write this in {language}",
+    "answerLabel": "Your answer",
+    "placeholder": "Type here",
+    "letters": "Polish letters",
+    "speak": "Play audio",
+    "check": "Check",
+    "dontKnow": "I don’t know",
+    "continue": "Continue",
+    "correct": "Correct",
+    "partial": "Almost",
+    "incorrect": "Not quite",
+    "expected": "Answer",
+    "youWrote": "You wrote",
+    "note": "A missing accent or a one-letter typo counts as almost right.",
+    "log": "This session",
+    "complete": "Practice complete",
+    "score": "{correct} of {total} correct",
+    "almost": "{count, plural, one {# almost right} other {# almost right}}",
+    "saving": "Saving this practice…",
+    "saved": "Saved. A correct answer waits longer, an almost-right answer comes back sooner, and a miss comes back soon.",
+    "saveError": "This practice stayed on this screen. Saving did not work.",
+    "back": "Back to set",
+    "emptyTitle": "This set has no cards",
+    "emptyBody": "Add a term and a definition, then come back to practice."
+  },
+  "SearchPage": {
+    "placeholder": "Search sets and cards",
+    "label": "Search",
+    "hint": "Search set titles and the text on your cards.",
+    "sets": "Sets",
+    "cards": "Cards",
+    "empty": "Nothing matches “{query}”.",
+    "study": "Study",
+    "open": "Open",
+    "terms": "{count, plural, one {# term} other {# terms}}",
+    "inSet": "in {set}"
   },
   "Auth": {
     "login": {
@@ -236,7 +330,9 @@
     "rate": "rate",
     "complete": "Session complete",
     "reviewed": "{count, plural, one {# card reviewed} other {# cards reviewed}}",
-    "notSaved": "These grades stay on this screen. Leaving clears them.",
+    "saving": "Saving this session…",
+    "saved": "This session is saved. You can see it on Progress.",
+    "saveError": "This session stayed on this screen. Saving did not work.",
     "known": "Known",
     "knownDetail": "{known} of {total} marked good or easy",
     "time": "Time",
@@ -297,6 +393,211 @@
       "forbidden": "You can only edit your own sets.",
       "save": "The set could not be saved."
     }
+  },
+  "ProgressPage": {
+    "eyebrow": "History",
+    "title": "Progress",
+    "emptyTitle": "No sessions yet",
+    "emptyBody": "Finish a study session and it will show up here.",
+    "deletedSet": "Deleted set",
+    "mixed": "Review",
+    "sessions": "Sessions",
+    "cards": "Cards reviewed",
+    "time": "Time studied",
+    "days": "Active days",
+    "activity": "Activity",
+    "activityBody": "Cards reviewed on each day.",
+    "less": "Less",
+    "more": "More",
+    "dayCount": "{date}: {count, plural, one {# card} other {# cards}}",
+    "recent": "Recent sessions",
+    "cardsCount": "{count, plural, one {# card} other {# cards}}",
+    "again": "Again",
+    "hard": "Hard",
+    "good": "Good",
+    "easy": "Easy"
+  },
+  "NotePage": {
+    "editorEyebrow": "Note",
+    "saved": "Saved",
+    "unsaved": "Not saved",
+    "titleLabel": "Title in {language}",
+    "titlePlaceholder": "Give this note a title",
+    "titleSecondaryPlaceholder": "The same title in the other language",
+    "writeIn": "Write in",
+    "alsoIn": "Also in",
+    "primaryPlaceholder": "Write this paragraph",
+    "secondaryPlaceholder": "Write it in the other language",
+    "remove": "Remove",
+    "addParagraph": "Add paragraph",
+    "save": "Save",
+    "saving": "Saving…",
+    "both": "Both",
+    "swap": "Swap sides",
+    "listen": "Listen",
+    "edit": "Edit",
+    "words": "{count, plural, one {# word} other {# words}}",
+    "emptyBody": "This note has a title and no paragraphs yet.",
+    "endTitle": "End of note",
+    "endBody": "Mark it when you have read both languages.",
+    "markRead": "Mark as read",
+    "read": "Read",
+    "languages": "Languages",
+    "errors": {
+      "title": "Add a title.",
+      "language": "Pick two different languages.",
+      "unauthorized": "Sign in again to save this note.",
+      "save": "The note could not be saved."
+    }
+  },
+  "SettingsPage": {
+    "eyebrow": "settings",
+    "title": "Account settings",
+    "intro": "Your name, languages, appearance, and sign-in.",
+    "navLabel": "Settings sections",
+    "nav": {
+      "profile": "Profile",
+      "languages": "Languages",
+      "appearance": "Appearance",
+      "account": "Account"
+    },
+    "profileTitle": "Profile",
+    "profileBody": "How your name appears in Kernel.",
+    "displayName": "Name",
+    "username": "Username",
+    "email": "Email",
+    "languagesTitle": "Languages",
+    "languagesBody": "English and Polish. Cards, practice, and speech use these two.",
+    "native": "You speak",
+    "learning": "You are learning",
+    "appearanceTitle": "Appearance",
+    "appearanceBody": "Saved on this device.",
+    "themes": {
+      "dark": "Dark",
+      "light": "Light",
+      "system": "System"
+    },
+    "accountTitle": "Account",
+    "accountBody": "How you sign in.",
+    "signInMethod": "Sign-in",
+    "signedInPassword": "Email and password.",
+    "signedInGoogle": "Google. This account does not have a password you chose.",
+    "password": "Password",
+    "currentPassword": "Current password",
+    "nextPassword": "New password",
+    "updatePassword": "Update password",
+    "passwordSaved": "Password updated.",
+    "signOut": "Sign out",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved.",
+    "errors": {
+      "unauthorized": "Sign in again to save this.",
+      "name": "Add a name.",
+      "username": "Use a username of at least 5 characters, with no spaces.",
+      "taken": "That username is already in use.",
+      "language": "Choose English or Polish.",
+      "sameLanguage": "Pick two different languages.",
+      "current": "That current password does not match.",
+      "next": "Use at least 6 characters.",
+      "save": "The password could not be saved."
+    }
+  },
+  "LandingPage": {
+    "brand": "kernel",
+    "features": "Features",
+    "how": "How it works",
+    "logIn": "Log in",
+    "getStarted": "Get started",
+    "getStartedFree": "Get started",
+    "openLab": "Open your lab",
+    "menu": "Menu",
+    "google": "Continue with Google",
+    "eyebrow": "flashcards · notes · reviews",
+    "headline": "Remember the words you practice",
+    "headlineMuted": "and the notes you write.",
+    "description": "Kernel keeps flashcard sets, typed practice for English and Polish, and notes you write in both languages. A card comes back when it is due.",
+    "seeHow": "See how it works",
+    "previewLabel": "example · typed practice",
+    "previewKind": "Polish → English",
+    "previewTerm": "kroić",
+    "previewAnswer": "to cit",
+    "previewMark": "Almost — one letter off",
+    "previewExpected": "to cut",
+    "featuresTitle": "What is in the lab.",
+    "featuresBody": "Sets, typed practice, notes, and a due queue.",
+    "feature": {
+      "sets": {
+        "title": "Sets and folders",
+        "body": "A set is terms and definitions. A folder shows only the sets you file in it."
+      },
+      "practice": {
+        "title": "Typed practice",
+        "body": "Type the other language. A missing accent, or one wrong letter, counts as almost."
+      },
+      "notes": {
+        "title": "Notes in both languages",
+        "body": "You write each paragraph in English and Polish. Nothing is translated for you."
+      },
+      "queue": {
+        "title": "A real due queue",
+        "body": "Today shows cards that are due from grades you already gave. Unstudied cards stay out."
+      },
+      "search": {
+        "title": "Search",
+        "body": "Find sets by title, description, or card text. Accents are optional."
+      },
+      "progress": {
+        "title": "A record of sessions",
+        "body": "Progress lists the sessions you finished, the cards you saw, and the days you reviewed."
+      }
+    },
+    "howTitle": "Grade a card. It comes back later.",
+    "steps": {
+      "one": {
+        "title": "Add a set or a note",
+        "body": "Write the term and the definition, or a paragraph in both languages."
+      },
+      "two": {
+        "title": "Study or type the answer",
+        "body": "Grade Again, Hard, Good, or Easy. Practice saves the same grades."
+      },
+      "three": {
+        "title": "Start review when something is due",
+        "body": "Today counts only cards whose next review time has arrived."
+      }
+    },
+    "scheduleTitle": "First review",
+    "scheduleBody": "Later reviews stretch those gaps, up to about six months.",
+    "grades": {
+      "again": "Again",
+      "againWhen": "10 minutes",
+      "hard": "Hard",
+      "hardWhen": "12 hours",
+      "good": "Good",
+      "goodWhen": "1 day",
+      "easy": "Easy",
+      "easyWhen": "4 days"
+    },
+    "questions": "Questions",
+    "faq": {
+      "difference": {
+        "q": "How is this different from a list of cards?",
+        "a": "You can flip cards, or type the answer. Typed practice treats a near miss as Hard. Grades set the next review time."
+      },
+      "languages": {
+        "q": "Which languages?",
+        "a": "English and Polish, for cards, practice, speech, notes, and the app itself."
+      },
+      "reviews": {
+        "q": "When does a card come back?",
+        "a": "Again returns in about 10 minutes. The first Hard, Good, or Easy waits 12 hours, 1 day, or 4 days. After that the gap grows, up to about six months. A card you have never studied is not due."
+      }
+    },
+    "ctaTitle": "Start with one set.",
+    "ctaBody": "Sign up, name the set, and add a term and a definition.",
+    "free": "No paid plan.",
+    "footer": "knowledge lab"
   },
   "ActionBar": {
     "flashcards": "Flashcards",

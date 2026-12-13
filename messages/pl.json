@@ -34,6 +34,9 @@
     "searchPlaceholder": "Szukaj słów, notatek, kodu…",
     "newItem": "Nowy element",
     "newFlashcardSet": "Nowy zestaw fiszek",
+    "newNote": "Nowa notatka",
+    "editNote": "Edycja notatki",
+    "note": "Notatka",
     "newFolder": "Nowy folder",
     "addToKernel": "Dodaj do Kernel",
     "toggleTheme": "Przełącz motyw",
@@ -48,7 +51,8 @@
     "noSubjects": "Nie masz jeszcze tematów",
     "noSubjectsBody": "Dodane foldery pojawią się tutaj.",
     "study": "Nauka",
-    "editSet": "Edycja zestawu"
+    "editSet": "Edycja zestawu",
+    "set": "Zestaw"
   },
   "HomePage": {
     "eyebrow": "Ucz się szybciej",
@@ -97,13 +101,37 @@
     }
   },
   "DashboardPage": {
-    "loggedInAs": "Zalogowano jako: {email}"
+    "today": "Dziś",
+    "greetingMorning": "Dzień dobry, {name}",
+    "greetingAfternoon": "Dzień dobry, {name}",
+    "greetingEvening": "Dobry wieczór, {name}",
+    "queue": "Kolejka powtórek",
+    "dueLabel": "do powtórki",
+    "dueBody": "Nic nie czeka. Fiszki, których jeszcze nie oceniałeś, nie wchodzą do tej kolejki.",
+    "dueReady": "Te fiszki są gotowe do kolejnego spojrzenia.",
+    "startReview": "Zacznij powtórkę",
+    "reviewTitle": "Powtórka",
+    "unfiled": "Bez folderu",
+    "dueOnSet": "{count, plural, one {# do powtórki} few {# do powtórki} many {# do powtórki} other {# do powtórki}}",
+    "continue": "Kontynuuj",
+    "seeAll": "Zobacz wszystkie",
+    "study": "Ucz się",
+    "recent": "Ostatnie zestawy",
+    "library": "Biblioteka",
+    "terms": "{count, plural, one {# pojęcie} few {# pojęcia} many {# pojęć} other {# pojęcia}}",
+    "noSetsTitle": "Nie masz jeszcze zestawów",
+    "noSetsBody": "Utwórz zestaw, a potem otwórz go stąd.",
+    "newSet": "Nowy zestaw",
+    "continueEmptyTitle": "Nie ma czego kontynuować",
+    "continueEmptyBody": "Twoje zestawy nie mają fiszek. Dodaj pojęcie i definicję.",
+    "recentRest": "Nic więcej nie ma."
   },
   "LibraryPage": {
     "title": "Biblioteka",
     "eyebrow": "tematy → zestawy → fiszki",
     "tabs": {
       "flashcards": "Fiszki",
+      "notes": "Notatki",
       "tests": "Testy",
       "folders": "Foldery"
     },
@@ -129,6 +157,11 @@
     "emptySearch": "Nic nie pasuje do „{query}”.",
     "emptyTestsTitle": "Nie ma jeszcze testów",
     "emptyTestsBody": "Ta karta zostanie, aż pojawią się testy.",
+    "emptyNotesTitle": "Nie ma jeszcze notatek",
+    "emptyNotesBody": "Notatka to tekst, który piszesz w dwóch językach.",
+    "newNote": "Nowa notatka",
+    "paragraphs": "{count, plural, one {# akapit} few {# akapity} many {# akapitów} other {# akapitu}}",
+    "read": "Przeczytane",
     "emptyFoldersTitle": "Nie masz folderów",
     "emptyFoldersBody": "Folder pokazuje tylko zestawy, które do niego dodasz.",
     "newFolder": "Nowy folder",
@@ -142,6 +175,67 @@
       "thisWeek": "W tym tygodniu",
       "monthYear": "W {date}"
     }
+  },
+  "SetPage": {
+    "study": "Ucz się",
+    "practice": "Ćwicz",
+    "edit": "Edytuj",
+    "terms": "{count, plural, one {# pojęcie} few {# pojęcia} many {# pojęć} other {# pojęcia}}",
+    "filterLabel": "Filtruj ten zestaw",
+    "filterPlaceholder": "Szukaj pojęcia albo definicji",
+    "emptyTitle": "Ten zestaw nie ma fiszek",
+    "emptyBody": "Dodaj pojęcie i definicję, a potem wróć tutaj.",
+    "noMatches": "Nic nie pasuje do „{query}”.",
+    "speak": "Odtwórz",
+    "editCard": "Edytuj fiszkę",
+    "term": "Pojęcie",
+    "definition": "Definicja",
+    "items": "pozycji",
+    "showing": "Widać {shown} z {total}"
+  },
+  "PracticePage": {
+    "exit": "Wyjdź",
+    "edit": "Edytuj",
+    "type": "Wpisz odpowiedź",
+    "term": "Pojęcie",
+    "definition": "Definicja",
+    "promptSide": "Hasło",
+    "prompt": "Napisz to po {language}",
+    "answerLabel": "Twoja odpowiedź",
+    "placeholder": "Wpisz tutaj",
+    "letters": "Polskie litery",
+    "speak": "Odtwórz",
+    "check": "Sprawdź",
+    "dontKnow": "Nie wiem",
+    "continue": "Dalej",
+    "correct": "Dobrze",
+    "partial": "Prawie",
+    "incorrect": "Nie tym razem",
+    "expected": "Odpowiedź",
+    "youWrote": "Wpisałeś",
+    "note": "Brakujący znak albo jedna literówka liczy się jako prawie dobrze.",
+    "log": "Ta sesja",
+    "complete": "Ćwiczenie skończone",
+    "score": "{correct} z {total} poprawnie",
+    "almost": "{count, plural, one {# prawie dobrze} few {# prawie dobrze} many {# prawie dobrze} other {# prawie dobrze}}",
+    "saving": "Zapisywanie ćwiczenia…",
+    "saved": "Zapisane. Poprawna odpowiedź czeka dłużej, prawie poprawna wraca szybciej, a błąd wraca niedługo.",
+    "saveError": "To ćwiczenie zostało na tym ekranie. Zapis się nie udał.",
+    "back": "Wróć do zestawu",
+    "emptyTitle": "Ten zestaw nie ma fiszek",
+    "emptyBody": "Dodaj pojęcie i definicję, a potem wróć do ćwiczenia."
+  },
+  "SearchPage": {
+    "placeholder": "Szukaj zestawów i fiszek",
+    "label": "Szukaj",
+    "hint": "Szukaj w tytułach zestawów i w tekście fiszek.",
+    "sets": "Zestawy",
+    "cards": "Fiszki",
+    "empty": "Nic nie pasuje do „{query}”.",
+    "study": "Ucz się",
+    "open": "Otwórz",
+    "terms": "{count, plural, one {# pojęcie} few {# pojęcia} many {# pojęć} other {# pojęcia}}",
+    "inSet": "w {set}"
   },
   "Auth": {
     "login": {
@@ -236,7 +330,9 @@
     "rate": "oceń",
     "complete": "Sesja skończona",
     "reviewed": "{count, plural, one {Powtórzono # fiszkę} few {Powtórzono # fiszki} many {Powtórzono # fiszek} other {Powtórzono # fiszki}}",
-    "notSaved": "Te oceny zostają tylko na tym ekranie. Wyjście je czyści.",
+    "saving": "Zapisywanie sesji…",
+    "saved": "Sesja jest zapisana. Zobaczysz ją w Postępie.",
+    "saveError": "Ta sesja została na tym ekranie. Zapis się nie udał.",
     "known": "Znane",
     "knownDetail": "{known} z {total} oznaczono jako dobrze albo łatwe",
     "time": "Czas",
@@ -297,6 +393,211 @@
       "forbidden": "Możesz edytować tylko własne zestawy.",
       "save": "Nie udało się zapisać zestawu."
     }
+  },
+  "ProgressPage": {
+    "eyebrow": "Historia",
+    "title": "Postęp",
+    "emptyTitle": "Brak sesji",
+    "emptyBody": "Skończ sesję nauki, a pojawi się tutaj.",
+    "deletedSet": "Usunięty zestaw",
+    "mixed": "Powtórka",
+    "sessions": "Sesje",
+    "cards": "Fiszki",
+    "time": "Czas nauki",
+    "days": "Aktywne dni",
+    "activity": "Aktywność",
+    "activityBody": "Fiszki powtórzone każdego dnia.",
+    "less": "Mniej",
+    "more": "Więcej",
+    "dayCount": "{date}: {count, plural, one {# fiszka} few {# fiszki} many {# fiszek} other {# fiszki}}",
+    "recent": "Ostatnie sesje",
+    "cardsCount": "{count, plural, one {# fiszka} few {# fiszki} many {# fiszek} other {# fiszki}}",
+    "again": "Jeszcze raz",
+    "hard": "Trudne",
+    "good": "Dobrze",
+    "easy": "Łatwe"
+  },
+  "NotePage": {
+    "editorEyebrow": "Notatka",
+    "saved": "Zapisano",
+    "unsaved": "Niezapisane",
+    "titleLabel": "Tytuł ({language})",
+    "titlePlaceholder": "Nadaj notatce tytuł",
+    "titleSecondaryPlaceholder": "Ten sam tytuł w drugim języku",
+    "writeIn": "Język",
+    "alsoIn": "Drugi język",
+    "primaryPlaceholder": "Napisz ten akapit",
+    "secondaryPlaceholder": "Napisz go w drugim języku",
+    "remove": "Usuń",
+    "addParagraph": "Dodaj akapit",
+    "save": "Zapisz",
+    "saving": "Zapisywanie…",
+    "both": "Oba",
+    "swap": "Zamień strony",
+    "listen": "Odsłuchaj",
+    "edit": "Edytuj",
+    "words": "{count, plural, one {# słowo} few {# słowa} many {# słów} other {# słowa}}",
+    "emptyBody": "Ta notatka ma tytuł i nie ma jeszcze akapitów.",
+    "endTitle": "Koniec notatki",
+    "endBody": "Oznacz ją, gdy przeczytasz oba języki.",
+    "markRead": "Oznacz jako przeczytane",
+    "read": "Przeczytane",
+    "languages": "Języki",
+    "errors": {
+      "title": "Dodaj tytuł.",
+      "language": "Wybierz dwa różne języki.",
+      "unauthorized": "Zaloguj się ponownie, aby zapisać notatkę.",
+      "save": "Nie udało się zapisać notatki."
+    }
+  },
+  "SettingsPage": {
+    "eyebrow": "ustawienia",
+    "title": "Ustawienia konta",
+    "intro": "Imię, języki, wygląd i logowanie.",
+    "navLabel": "Sekcje ustawień",
+    "nav": {
+      "profile": "Profil",
+      "languages": "Języki",
+      "appearance": "Wygląd",
+      "account": "Konto"
+    },
+    "profileTitle": "Profil",
+    "profileBody": "Jak Twoje imię wygląda w Kernel.",
+    "displayName": "Imię",
+    "username": "Nazwa użytkownika",
+    "email": "E-mail",
+    "languagesTitle": "Języki",
+    "languagesBody": "Angielski i polski. Fiszki, ćwiczenia i mowa używają tych dwóch.",
+    "native": "Mówisz",
+    "learning": "Uczysz się",
+    "appearanceTitle": "Wygląd",
+    "appearanceBody": "Zapisane na tym urządzeniu.",
+    "themes": {
+      "dark": "Ciemny",
+      "light": "Jasny",
+      "system": "System"
+    },
+    "accountTitle": "Konto",
+    "accountBody": "Jak się logujesz.",
+    "signInMethod": "Logowanie",
+    "signedInPassword": "E-mail i hasło.",
+    "signedInGoogle": "Google. To konto nie ma hasła, które sam wybrałeś.",
+    "password": "Hasło",
+    "currentPassword": "Obecne hasło",
+    "nextPassword": "Nowe hasło",
+    "updatePassword": "Zmień hasło",
+    "passwordSaved": "Hasło zmienione.",
+    "signOut": "Wyloguj się",
+    "save": "Zapisz",
+    "saving": "Zapisywanie…",
+    "saved": "Zapisano.",
+    "errors": {
+      "unauthorized": "Zaloguj się ponownie, aby to zapisać.",
+      "name": "Dodaj imię.",
+      "username": "Nazwa użytkownika ma mieć co najmniej 5 znaków, bez spacji.",
+      "taken": "Ta nazwa użytkownika jest już zajęta.",
+      "language": "Wybierz angielski albo polski.",
+      "sameLanguage": "Wybierz dwa różne języki.",
+      "current": "Obecne hasło się nie zgadza.",
+      "next": "Użyj co najmniej 6 znaków.",
+      "save": "Nie udało się zapisać hasła."
+    }
+  },
+  "LandingPage": {
+    "brand": "kernel",
+    "features": "Możliwości",
+    "how": "Jak to działa",
+    "logIn": "Zaloguj się",
+    "getStarted": "Zacznij",
+    "getStartedFree": "Zacznij",
+    "openLab": "Otwórz pracownię",
+    "menu": "Menu",
+    "google": "Kontynuuj z Google",
+    "eyebrow": "fiszki · notatki · powtórki",
+    "headline": "Zapamiętaj słowa, które ćwiczysz",
+    "headlineMuted": "i notatki, które piszesz.",
+    "description": "Kernel trzyma zestawy fiszek, wpisywane odpowiedzi po angielsku i polsku oraz notatki, które sam piszesz w obu językach. Fiszka wraca, gdy jest na nią pora.",
+    "seeHow": "Zobacz, jak to działa",
+    "previewLabel": "przykład · wpisywana odpowiedź",
+    "previewKind": "polski → angielski",
+    "previewTerm": "kroić",
+    "previewAnswer": "to cit",
+    "previewMark": "Prawie — jedna litera obok",
+    "previewExpected": "to cut",
+    "featuresTitle": "Co jest w pracowni.",
+    "featuresBody": "Zestawy, wpisywane odpowiedzi, notatki i kolejka powtórek.",
+    "feature": {
+      "sets": {
+        "title": "Zestawy i foldery",
+        "body": "Zestaw to pojęcia i definicje. Folder pokazuje tylko zestawy, które do niego dodasz."
+      },
+      "practice": {
+        "title": "Wpisywana odpowiedź",
+        "body": "Wpisz drugi język. Brakujący akcent albo jedna zła litera liczy się jako prawie."
+      },
+      "notes": {
+        "title": "Notatki w obu językach",
+        "body": "Każdy akapit piszesz po angielsku i po polsku. Nic nie jest tłumaczone za Ciebie."
+      },
+      "queue": {
+        "title": "Prawdziwa kolejka",
+        "body": "Dziś pokazuje fiszki, które są już należne po ocenach, które dałeś. Nieuczone zostają poza kolejką."
+      },
+      "search": {
+        "title": "Szukanie",
+        "body": "Szukaj zestawów po tytule, opisie albo tekście fiszki. Akcenty są opcjonalne."
+      },
+      "progress": {
+        "title": "Zapis sesji",
+        "body": "Postęp pokazuje skończone sesje, zobaczone fiszki i dni, w które powtarzałeś."
+      }
+    },
+    "howTitle": "Oceń fiszkę. Wróci później.",
+    "steps": {
+      "one": {
+        "title": "Dodaj zestaw albo notatkę",
+        "body": "Wpisz pojęcie i definicję albo akapit w obu językach."
+      },
+      "two": {
+        "title": "Ucz się albo wpisz odpowiedź",
+        "body": "Oceń: jeszcze raz, trudne, dobrze albo łatwe. Ćwiczenie zapisuje te same oceny."
+      },
+      "three": {
+        "title": "Zacznij powtórkę, gdy coś jest należne",
+        "body": "Dziś liczy tylko fiszki, których czas kolejnej powtórki już minął."
+      }
+    },
+    "scheduleTitle": "Pierwsza powtórka",
+    "scheduleBody": "Kolejne powtórki wydłużają te odstępy, najwyżej do około sześciu miesięcy.",
+    "grades": {
+      "again": "Jeszcze raz",
+      "againWhen": "10 minut",
+      "hard": "Trudne",
+      "hardWhen": "12 godzin",
+      "good": "Dobrze",
+      "goodWhen": "1 dzień",
+      "easy": "Łatwe",
+      "easyWhen": "4 dni"
+    },
+    "questions": "Pytania",
+    "faq": {
+      "difference": {
+        "q": "Czym to się różni od listy fiszek?",
+        "a": "Możesz odwracać fiszki albo wpisywać odpowiedź. Bliski błąd w ćwiczeniu liczy się jako trudne. Oceny ustawiają czas kolejnej powtórki."
+      },
+      "languages": {
+        "q": "Jakie języki?",
+        "a": "Angielski i polski: fiszki, ćwiczenia, mowa, notatki i sam interfejs."
+      },
+      "reviews": {
+        "q": "Kiedy fiszka wraca?",
+        "a": "Jeszcze raz wraca po około 10 minutach. Pierwsze trudne, dobrze albo łatwe czeka 12 godzin, 1 dzień albo 4 dni. Potem odstęp rośnie, najwyżej do około sześciu miesięcy. Fiszka, której nigdy nie uczyłeś, nie jest należna."
+      }
+    },
+    "ctaTitle": "Zacznij od jednego zestawu.",
+    "ctaBody": "Załóż konto, nazwij zestaw i dodaj pojęcie oraz definicję.",
+    "free": "Nie ma płatnego planu.",
+    "footer": "pracownia wiedzy"
   },
   "ActionBar": {
     "flashcards": "Fiszki",
