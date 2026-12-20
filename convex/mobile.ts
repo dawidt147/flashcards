@@ -297,10 +297,18 @@ export const getSetForStudy = query({
       return null;
     }
 
-    const docs = await ctx.db
-      .query("flashcards")
-      .withIndex("byCourseId", (q) => q.eq("courseId", course._id))
-      .collect();
+    const [docs, reviews] = await Promise.all([
+      ctx.db
+        .query("flashcards")
+        .withIndex("byCourseId", (q) => q.eq("courseId", course._id))
+        .collect(),
+      ctx.db
+        .query("reviews")
+        .withIndex("byUserId", (q) => q.eq("userId", user._id))
+        .collect(),
+    ]);
+
+    const dueByCard = computeDueCardIds(reviews, Date.now());
 
     const cards = sortCards(
       docs.map((doc) => ({
@@ -314,9 +322,13 @@ export const getSetForStudy = query({
       })),
     );
 
+    const dueCount = cards.filter((card) => dueByCard.has(card.id)).length;
+
     return {
       title: course.title,
+      description: course.description,
       courseId: course._id,
+      dueCount,
       cards,
     };
   },

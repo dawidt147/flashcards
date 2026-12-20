@@ -118,7 +118,7 @@ export default function TodayScreen() {
             <Text style={[styles.sectionTitle, { color: colors.ink }]}>Continue</Text>
             <Pressable
               onPress={() =>
-                router.push({ pathname: "/session", params: { courseId: featured.id } })
+                router.push({ pathname: "/set", params: { courseId: featured.id } })
               }
               style={({ pressed }) => [
                 styles.card,
@@ -153,14 +153,12 @@ export default function TodayScreen() {
                 <Pressable
                   key={set.id}
                   onPress={() =>
-                    set.termCount > 0
-                      ? router.push({ pathname: "/session", params: { courseId: set.id } })
-                      : null
+                    router.push({ pathname: "/set", params: { courseId: set.id } })
                   }
                   style={({ pressed }) => [
                     styles.listRow,
                     index > 0 && { borderTopWidth: 1, borderTopColor: colors.line },
-                    { opacity: set.termCount === 0 ? 0.55 : pressed ? 0.75 : 1 },
+                    { opacity: pressed ? 0.75 : 1 },
                   ]}
                 >
                   <Text style={[styles.setTitle, { color: colors.ink }]}>{set.title}</Text>

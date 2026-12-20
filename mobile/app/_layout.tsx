@@ -20,8 +20,16 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="login" />
           <Stack.Screen name="note" />
+          <Stack.Screen name="set" />
           <Stack.Screen
             name="session"
+            options={{
+              presentation: "fullScreenModal",
+              animation: "slide_from_bottom",
+            }}
+          />
+          <Stack.Screen
+            name="practice"
             options={{
               presentation: "fullScreenModal",
               animation: "slide_from_bottom",

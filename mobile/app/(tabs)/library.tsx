@@ -114,14 +114,12 @@ export default function LibraryScreen() {
                   <Pressable
                     key={set.id}
                     onPress={() =>
-                      set.termCount > 0
-                        ? router.push({ pathname: "/session", params: { courseId: set.id } })
-                        : null
+                      router.push({ pathname: "/set", params: { courseId: set.id } })
                     }
                     style={({ pressed }) => [
                       styles.listRow,
                       index > 0 && { borderTopWidth: 1, borderTopColor: colors.line },
-                      { opacity: set.termCount === 0 ? 0.55 : pressed ? 0.75 : 1 },
+                      { opacity: pressed ? 0.75 : 1 },
                     ]}
                   >
                     <Text style={[styles.itemTitle, { color: colors.ink }]}>{set.title}</Text>
