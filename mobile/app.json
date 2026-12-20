@@ -35,6 +35,7 @@
     "extra": {
       "convexUrl": "https://focused-dove-293.eu-west-1.convex.cloud",
       "convexSiteUrl": "https://focused-dove-293.eu-west-1.convex.site",
+      "apiUrl": "https://flashcards-neon-eight.vercel.app",
       "router": {
         "asyncRoutes": {
           "web": true

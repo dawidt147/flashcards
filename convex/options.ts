@@ -1,14 +1,37 @@
-import { query } from "./_generated/server";
+import { internalMutation, query } from "./_generated/server";
 import { v } from "convex/values";
 
 export const getOption = query({
   args: {
-    optionName: v.string()
+    optionName: v.string(),
   },
   handler: async (ctx, args) => {
     return await ctx.db
-    .query("options")
-    .withIndex("byOption", (q) => q.eq("name", args.optionName))
-    .first();
+      .query("options")
+      .withIndex("byOption", (q) => q.eq("name", args.optionName))
+      .first();
+  },
+});
+
+export const setOption = internalMutation({
+  args: {
+    name: v.string(),
+    value: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const existing = await ctx.db
+      .query("options")
+      .withIndex("byOption", (q) => q.eq("name", args.name))
+      .first();
+
+    if (existing) {
+      await ctx.db.patch("options", existing._id, { value: args.value });
+      return existing._id;
+    }
+
+    return await ctx.db.insert("options", {
+      name: args.name,
+      value: args.value,
+    });
   },
 });

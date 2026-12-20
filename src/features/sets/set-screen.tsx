@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Keyboard, Pencil, Play, Search, Volume2 } from "lucide-react";
+import { Check, Copy, Keyboard, Pencil, Play, Search, Volume2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { EmptyState } from "@/components/ui/empty-state";
 import { speak } from "@/lib/actions/speach";
@@ -43,6 +43,7 @@ export function SetScreen({
   const t = useTranslations("SetPage");
   const languages = useTranslations("Common");
   const [query, setQuery] = useState("");
+  const [copied, setCopied] = useState(false);
   const needle = normalize(query.trim());
   const visible = useMemo(
     () =>
@@ -67,6 +68,20 @@ export function SetScreen({
       speak(card.term, card.termLanguage ?? "english");
     } catch {
       // Speech is optional.
+    }
+  }
+
+  async function copyExport() {
+    if (cards.length === 0) return;
+    const tsv = cards
+      .map((card) => `${card.term.replace(/\s+/g, " ").trim()}\t${card.definition.replace(/\s+/g, " ").trim()}`)
+      .join("\n");
+    try {
+      await navigator.clipboard.writeText(tsv);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard may be blocked in non-HTTPS contexts.
     }
   }
 
@@ -111,6 +126,16 @@ export function SetScreen({
             >
               {t("edit")}
             </a>
+            {cards.length > 0 ? (
+              <button
+                type="button"
+                onClick={copyExport}
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-3.5 text-sm font-medium hover:bg-raised"
+              >
+                {copied ? <Check className="h-3.5 w-3.5 text-mint" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied ? t("exported") : t("export")}
+              </button>
+            ) : null}
           </div>
         </div>
         <p className="mt-6 border-t border-line pt-4 font-mono text-[11px] text-faint">

@@ -2,47 +2,63 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "@/auth";
-import { useThemeColors } from "@/theme";
+import { ThemeProvider, useThemePreference } from "@/theme";
 
-export default function RootLayout() {
-  const colors = useThemeColors();
+function AppStack() {
+  const { colors, resolved } = useThemePreference();
 
   return (
-    <SafeAreaProvider>
-      <AuthProvider>
-        <StatusBar style="auto" />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.bg },
+    <>
+      <StatusBar style={resolved === "light" ? "dark" : "light"} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.bg },
+        }}
+      >
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="login" />
+        <Stack.Screen name="note" />
+        <Stack.Screen name="set" />
+        <Stack.Screen
+          name="editor"
+          options={{
+            presentation: "modal",
           }}
-        >
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="login" />
-          <Stack.Screen name="note" />
-          <Stack.Screen name="set" />
-          <Stack.Screen
-            name="editor"
-            options={{
-              presentation: "modal",
-            }}
-          />
-          <Stack.Screen
-            name="session"
-            options={{
-              presentation: "fullScreenModal",
-              animation: "slide_from_bottom",
-            }}
-          />
-          <Stack.Screen
-            name="practice"
-            options={{
-              presentation: "fullScreenModal",
-              animation: "slide_from_bottom",
-            }}
-          />
-        </Stack>
-      </AuthProvider>
+        />
+        <Stack.Screen
+          name="settings"
+          options={{
+            presentation: "modal",
+          }}
+        />
+        <Stack.Screen
+          name="session"
+          options={{
+            presentation: "fullScreenModal",
+            animation: "slide_from_bottom",
+          }}
+        />
+        <Stack.Screen
+          name="practice"
+          options={{
+            presentation: "fullScreenModal",
+            animation: "slide_from_bottom",
+          }}
+        />
+      </Stack>
+    </>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <AppStack />
+        </AuthProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

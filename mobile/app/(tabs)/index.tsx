@@ -9,9 +9,8 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { LogOut, Play } from "lucide-react-native";
+import { Play, Settings } from "lucide-react-native";
 import { api } from "@convex/_generated/api";
-import { useAuth } from "@/auth";
 import { useThemeColors } from "@/theme";
 
 function greeting(name: string) {
@@ -33,7 +32,6 @@ function formatDateStamp() {
 export default function TodayScreen() {
   const colors = useThemeColors();
   const router = useRouter();
-  const { signOut } = useAuth();
   const home = useQuery(api.mobile.getHome);
 
   if (home === undefined) {
@@ -53,11 +51,11 @@ export default function TodayScreen() {
         <View style={styles.topRow}>
           <Text style={[styles.stamp, { color: colors.faint }]}>{formatDateStamp().toUpperCase()}</Text>
           <Pressable
-            onPress={() => signOut()}
-            accessibilityLabel="Sign out"
+            onPress={() => router.push("/settings")}
+            accessibilityLabel="Settings"
             style={[styles.iconButton, { borderColor: colors.line, backgroundColor: colors.surface }]}
           >
-            <LogOut color={colors.muted} size={16} />
+            <Settings color={colors.muted} size={16} />
           </Pressable>
         </View>
 

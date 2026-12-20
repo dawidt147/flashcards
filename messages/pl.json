@@ -180,6 +180,8 @@
     "study": "Ucz się",
     "practice": "Ćwicz",
     "edit": "Edytuj",
+    "export": "Eksportuj",
+    "exported": "Skopiowano TSV",
     "terms": "{count, plural, one {# pojęcie} few {# pojęcia} many {# pojęć} other {# pojęcia}}",
     "filterLabel": "Filtruj ten zestaw",
     "filterPlaceholder": "Szukaj pojęcia albo definicji",

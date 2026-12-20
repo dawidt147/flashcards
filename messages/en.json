@@ -180,6 +180,8 @@
     "study": "Study",
     "practice": "Practice",
     "edit": "Edit",
+    "export": "Export",
+    "exported": "Copied TSV",
     "terms": "{count, plural, one {# term} other {# terms}}",
     "filterLabel": "Filter this set",
     "filterPlaceholder": "Filter by term or definition",

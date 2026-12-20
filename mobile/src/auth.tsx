@@ -19,7 +19,9 @@ const SESSION_KEY = "kernel_mobile_session_v1";
 const API_URL_KEY = "kernel_mobile_api_url_v1";
 
 function resolveDefaultApiUrl() {
-  const configured = process.env.EXPO_PUBLIC_API_URL;
+  const configured =
+    process.env.EXPO_PUBLIC_API_URL ||
+    (Constants.expoConfig?.extra?.apiUrl as string | undefined);
   if (configured && !configured.includes("localhost") && !configured.includes("127.0.0.1")) {
     return configured;
   }
@@ -33,7 +35,7 @@ function resolveDefaultApiUrl() {
     return `http://${host}:3000`;
   }
 
-  return configured ?? "http://localhost:3000";
+  return configured ?? "https://flashcards-neon-eight.vercel.app";
 }
 
 const DEFAULT_API_URL = resolveDefaultApiUrl();

@@ -1,4 +1,19 @@
+import {
+  createContext,
+  createElement,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { useColorScheme } from "react-native";
+import * as SecureStore from "expo-secure-store";
+
+export type ThemePreference = "system" | "dark" | "light";
+
+const THEME_PREF_KEY = "kernel_mobile_theme_pref_v1";
 
 export type KernelColors = {
   bg: string;
@@ -48,7 +63,67 @@ export const lightColors: KernelColors = {
   onaccent: "#ffffff",
 };
 
+type ThemeContextValue = {
+  preference: ThemePreference;
+  resolved: "dark" | "light";
+  colors: KernelColors;
+  setPreference: (next: ThemePreference) => void;
+};
+
+const ThemeContext = createContext<ThemeContextValue | null>(null);
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const systemScheme = useColorScheme();
+  const [preference, setPreferenceState] = useState<ThemePreference>("system");
+
+  useEffect(() => {
+    let active = true;
+    SecureStore.getItemAsync(THEME_PREF_KEY)
+      .then((stored) => {
+        if (!active) return;
+        if (stored === "system" || stored === "dark" || stored === "light") {
+          setPreferenceState(stored);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const setPreference = useCallback((next: ThemePreference) => {
+    setPreferenceState(next);
+    SecureStore.setItemAsync(THEME_PREF_KEY, next).catch(() => {});
+  }, []);
+
+  const resolved: "dark" | "light" =
+    preference === "system"
+      ? systemScheme === "light"
+        ? "light"
+        : "dark"
+      : preference;
+
+  const colors = resolved === "light" ? lightColors : darkColors;
+
+  const value = useMemo(
+    () => ({ preference, resolved, colors, setPreference }),
+    [preference, resolved, colors, setPreference],
+  );
+
+  return createElement(ThemeContext.Provider, { value }, children);
+}
+
 export function useThemeColors(): KernelColors {
+  const ctx = useContext(ThemeContext);
   const scheme = useColorScheme();
+  if (ctx) return ctx.colors;
   return scheme === "light" ? lightColors : darkColors;
+}
+
+export function useThemePreference() {
+  const ctx = useContext(ThemeContext);
+  if (!ctx) {
+    throw new Error("useThemePreference must be used inside ThemeProvider");
+  }
+  return ctx;
 }
