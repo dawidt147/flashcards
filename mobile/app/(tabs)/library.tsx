@@ -146,11 +146,15 @@ export default function LibraryScreen() {
           ) : (
             <View style={[styles.listCard, { backgroundColor: colors.surface, borderColor: colors.line }]}>
               {library.notes.map((note, index) => (
-                <View
+                <Pressable
                   key={note.id}
-                  style={[
+                  onPress={() =>
+                    router.push({ pathname: "/note", params: { slug: note.slug } })
+                  }
+                  style={({ pressed }) => [
                     styles.listRow,
                     index > 0 && { borderTopWidth: 1, borderTopColor: colors.line },
+                    { opacity: pressed ? 0.75 : 1 },
                   ]}
                 >
                   <Text style={[styles.itemTitle, { color: colors.ink }]}>{note.title}</Text>
@@ -160,7 +164,7 @@ export default function LibraryScreen() {
                     {note.paragraphCount} {note.paragraphCount === 1 ? "paragraph" : "paragraphs"}
                     {note.readAt ? " · Read" : ""}
                   </Text>
-                </View>
+                </Pressable>
               ))}
             </View>
           )

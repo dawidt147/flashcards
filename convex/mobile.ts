@@ -441,3 +441,227 @@ export const recordMobileSession = mutation({
     return wrote || existing.length > 0;
   },
 });
+
+export const getNoteBySlug = query({
+  args: {
+    slug: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const note = await ctx.db
+      .query("notes")
+      .withIndex("byAuthorIdAndSlug", (q) =>
+        q.eq("authorId", user._id).eq("slug", args.slug),
+      )
+      .first();
+
+    if (!note) {
+      return null;
+    }
+
+    const paragraphs = await ctx.db
+      .query("noteParagraphs")
+      .withIndex("byNoteId", (q) => q.eq("noteId", note._id))
+      .collect();
+
+    paragraphs.sort((a, b) => a.order - b.order);
+
+    return {
+      id: note._id,
+      slug: note.slug,
+      title: note.title,
+      titleSecondary: note.titleSecondary,
+      primaryLanguage: note.primaryLanguage,
+      secondaryLanguage: note.secondaryLanguage,
+      readAt: note.readAt ?? null,
+      paragraphs: paragraphs.map((p) => ({
+        id: p._id,
+        order: p.order,
+        primary: p.primary,
+        secondary: p.secondary,
+      })),
+    };
+  },
+});
+
+export const markNoteRead = mutation({
+  args: {
+    noteId: v.id("notes"),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const note = await ctx.db.get("notes", args.noteId);
+    if (!note || note.authorId !== user._id) {
+      return false;
+    }
+
+    const now = Date.now();
+    await ctx.db.patch("notes", note._id, { readAt: now });
+    return true;
+  },
+});
+
+const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+function utcDayKey(ms: number) {
+  const d = new Date(ms);
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+}
+
+export const getProgress = query({
+  args: {},
+  handler: async (ctx) => {
+    const user = await requireUser(ctx);
+    const now = Date.now();
+
+    const [reviews, courses] = await Promise.all([
+      ctx.db
+        .query("reviews")
+        .withIndex("byUserId", (q) => q.eq("userId", user._id))
+        .collect(),
+      ctx.db
+        .query("courses")
+        .withIndex("byAuthorId", (q) => q.eq("authorId", user._id))
+        .collect(),
+    ]);
+
+    const courseTitleById = new Map(courses.map((c) => [c._id, c.title]));
+    const ordered = [...reviews].sort((a, b) => a._creationTime - b._creationTime);
+
+    let passedCount = 0;
+    const dayCounts = new Map<string, number>();
+    const cardState = new Map<string, { dueAt: number; intervalMs: number }>();
+    const missesByCard = new Map<
+      string,
+      { cardId: string; courseId: Id<"courses">; term: string; misses: number }
+    >();
+    const sessionsMap = new Map<
+      string,
+      {
+        sessionId: string;
+        courseId: Id<"courses">;
+        reviewedAt: number;
+        total: number;
+        passed: number;
+        elapsedMs: number;
+      }
+    >();
+
+    for (const review of ordered) {
+      const isPass = review.grade === "good" || review.grade === "easy";
+      if (isPass) passedCount += 1;
+
+      const dayKey = utcDayKey(review._creationTime);
+      dayCounts.set(dayKey, (dayCounts.get(dayKey) ?? 0) + 1);
+
+      const previous = cardState.get(review.cardId);
+      const intervalMs = nextInterval(previous?.intervalMs ?? null, review.grade);
+      cardState.set(review.cardId, {
+        dueAt: review._creationTime + intervalMs,
+        intervalMs,
+      });
+
+      if (!isPass) {
+        const current = missesByCard.get(review.cardId);
+        if (current) {
+          current.misses += 1;
+        } else {
+          missesByCard.set(review.cardId, {
+            cardId: review.cardId,
+            courseId: review.courseId,
+            term: review.term,
+            misses: 1,
+          });
+        }
+      }
+
+      const existingSession = sessionsMap.get(review.sessionId);
+      if (existingSession) {
+        existingSession.total += 1;
+        if (isPass) existingSession.passed += 1;
+        existingSession.reviewedAt = Math.max(existingSession.reviewedAt, review._creationTime);
+        existingSession.elapsedMs = Math.max(existingSession.elapsedMs, review.elapsedMs);
+      } else {
+        sessionsMap.set(review.sessionId, {
+          sessionId: review.sessionId,
+          courseId: review.courseId,
+          reviewedAt: review._creationTime,
+          total: 1,
+          passed: isPass ? 1 : 0,
+          elapsedMs: review.elapsedMs,
+        });
+      }
+    }
+
+    // Streak: consecutive UTC days with >= 1 review ending today or yesterday
+    let streakDays = 0;
+    const todayKey = utcDayKey(now);
+    const yesterdayKey = utcDayKey(now - DAY);
+    let cursorMs = dayCounts.has(todayKey)
+      ? now
+      : dayCounts.has(yesterdayKey)
+        ? now - DAY
+        : 0;
+
+    while (cursorMs > 0 && dayCounts.has(utcDayKey(cursorMs))) {
+      streakDays += 1;
+      cursorMs -= DAY;
+    }
+
+    const last7Days = Array.from({ length: 7 }, (_, idx) => {
+      const dayMs = now - (6 - idx) * DAY;
+      const key = utcDayKey(dayMs);
+      const label = DAY_LABELS[new Date(dayMs).getUTCDay()];
+      return {
+        key,
+        label,
+        count: dayCounts.get(key) ?? 0,
+        isToday: idx === 6,
+      };
+    });
+
+    let dueCount = 0;
+    let masteredCount = 0;
+    let learningCount = 0;
+    for (const schedule of cardState.values()) {
+      if (schedule.dueAt <= now) {
+        dueCount += 1;
+      } else if (schedule.intervalMs >= EASY_MS) {
+        masteredCount += 1;
+      } else {
+        learningCount += 1;
+      }
+    }
+
+    const troubleTerms = [...missesByCard.values()]
+      .filter((item) => courseTitleById.has(item.courseId))
+      .sort((a, b) => b.misses - a.misses || a.term.localeCompare(b.term))
+      .slice(0, 6)
+      .map((item) => ({
+        ...item,
+        setTitle: courseTitleById.get(item.courseId) ?? "Set",
+      }));
+
+    const recentSessions = [...sessionsMap.values()]
+      .sort((a, b) => b.reviewedAt - a.reviewedAt)
+      .slice(0, 8)
+      .map((session) => ({
+        ...session,
+        setTitle: courseTitleById.get(session.courseId) ?? "Deleted set",
+        hasSet: courseTitleById.has(session.courseId),
+      }));
+
+    return {
+      totalReviews: reviews.length,
+      sessionCount: sessionsMap.size,
+      accuracy: reviews.length > 0 ? Math.round((passedCount / reviews.length) * 100) : null,
+      streakDays,
+      dueCount,
+      masteredCount,
+      learningCount,
+      last7Days,
+      troubleTerms,
+      recentSessions,
+    };
+  },
+});

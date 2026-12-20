@@ -1,6 +1,6 @@
 import { Redirect, Tabs } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
-import { Layers, LayoutDashboard } from "lucide-react-native";
+import { BarChart3, Layers, LayoutDashboard } from "lucide-react-native";
 import { useAuth } from "@/auth";
 import { useThemeColors } from "@/theme";
 
@@ -44,6 +44,13 @@ export default function TabsLayout() {
         options={{
           title: "Library",
           tabBarIcon: ({ color, size }) => <Layers color={color} size={size - 2} />,
+        }}
+      />
+      <Tabs.Screen
+        name="progress"
+        options={{
+          title: "Progress",
+          tabBarIcon: ({ color, size }) => <BarChart3 color={color} size={size - 2} />,
         }}
       />
     </Tabs>
