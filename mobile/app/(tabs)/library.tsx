@@ -1,0 +1,239 @@
+import { useState } from "react";
+import { useRouter } from "expo-router";
+import { useQuery } from "convex/react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { api } from "@convex/_generated/api";
+import { useThemeColors } from "@/theme";
+
+type Tab = "flashcards" | "notes" | "folders";
+
+export default function LibraryScreen() {
+  const colors = useThemeColors();
+  const router = useRouter();
+  const library = useQuery(api.mobile.getLibrary);
+  const [tab, setTab] = useState<Tab>("flashcards");
+  const [selectedFolder, setSelectedFolder] = useState<string | null>(null);
+
+  if (library === undefined) {
+    return (
+      <SafeAreaView style={[styles.center, { backgroundColor: colors.bg }]}>
+        <ActivityIndicator color={colors.cyan} />
+      </SafeAreaView>
+    );
+  }
+
+  const visibleSets = selectedFolder
+    ? library.sets.filter((set) => set.folderSlugs.includes(selectedFolder))
+    : library.sets;
+
+  return (
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]} edges={["top"]}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text style={[styles.eyebrow, { color: colors.faint }]}>SUBJECTS → SETS → CARDS</Text>
+        <Text style={[styles.title, { color: colors.ink }]}>Library</Text>
+
+        {/* Tabs */}
+        <View style={[styles.segmented, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+          {(["flashcards", "notes", "folders"] as const).map((item) => {
+            const active = tab === item;
+            return (
+              <Pressable
+                key={item}
+                onPress={() => setTab(item)}
+                style={[
+                  styles.segmentButton,
+                  active && { backgroundColor: colors.raised },
+                ]}
+              >
+                <Text style={[styles.segmentText, { color: active ? colors.ink : colors.muted }]}>
+                  {item === "flashcards" ? "Flashcards" : item === "notes" ? "Notes" : "Folders"}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {tab === "flashcards" ? (
+          <>
+            {library.folders.length > 0 ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.chips}
+              >
+                <Pressable
+                  onPress={() => setSelectedFolder(null)}
+                  style={[
+                    styles.chip,
+                    {
+                      borderColor: selectedFolder === null ? colors.cyan : colors.line,
+                      backgroundColor: selectedFolder === null ? colors.raised : colors.surface,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.chipText, { color: selectedFolder === null ? colors.ink : colors.muted }]}>
+                    All
+                  </Text>
+                </Pressable>
+                {library.folders.map((folder) => {
+                  const active = selectedFolder === folder.slug;
+                  return (
+                    <Pressable
+                      key={folder.slug}
+                      onPress={() => setSelectedFolder(folder.slug)}
+                      style={[
+                        styles.chip,
+                        {
+                          borderColor: active ? colors.cyan : colors.line,
+                          backgroundColor: active ? colors.raised : colors.surface,
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.chipText, { color: active ? colors.ink : colors.muted }]}>
+                        {folder.title}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
+
+            {visibleSets.length === 0 ? (
+              <Text style={[styles.empty, { color: colors.muted }]}>No flashcard sets here yet.</Text>
+            ) : (
+              <View style={[styles.listCard, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+                {visibleSets.map((set, index) => (
+                  <Pressable
+                    key={set.id}
+                    onPress={() =>
+                      set.termCount > 0
+                        ? router.push({ pathname: "/session", params: { courseId: set.id } })
+                        : null
+                    }
+                    style={({ pressed }) => [
+                      styles.listRow,
+                      index > 0 && { borderTopWidth: 1, borderTopColor: colors.line },
+                      { opacity: set.termCount === 0 ? 0.55 : pressed ? 0.75 : 1 },
+                    ]}
+                  >
+                    <Text style={[styles.itemTitle, { color: colors.ink }]}>{set.title}</Text>
+                    {set.description ? (
+                      <Text style={[styles.itemSub, { color: colors.muted }]} numberOfLines={2}>
+                        {set.description}
+                      </Text>
+                    ) : null}
+                    <Text style={[styles.meta, { color: colors.faint }]}>
+                      {set.termCount} {set.termCount === 1 ? "term" : "terms"}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
+          </>
+        ) : null}
+
+        {tab === "notes" ? (
+          library.notes.length === 0 ? (
+            <Text style={[styles.empty, { color: colors.muted }]}>No notes yet.</Text>
+          ) : (
+            <View style={[styles.listCard, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+              {library.notes.map((note, index) => (
+                <View
+                  key={note.id}
+                  style={[
+                    styles.listRow,
+                    index > 0 && { borderTopWidth: 1, borderTopColor: colors.line },
+                  ]}
+                >
+                  <Text style={[styles.itemTitle, { color: colors.ink }]}>{note.title}</Text>
+                  <Text style={[styles.meta, { color: colors.faint }]}>
+                    {note.primaryLanguage === "english" ? "English" : "Polish"} →{" "}
+                    {note.secondaryLanguage === "english" ? "English" : "Polish"} ·{" "}
+                    {note.paragraphCount} {note.paragraphCount === 1 ? "paragraph" : "paragraphs"}
+                    {note.readAt ? " · Read" : ""}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          )
+        ) : null}
+
+        {tab === "folders" ? (
+          library.folders.length === 0 ? (
+            <Text style={[styles.empty, { color: colors.muted }]}>No folders yet.</Text>
+          ) : (
+            <View style={[styles.listCard, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+              {library.folders.map((folder, index) => {
+                const count = library.sets.filter((set) => set.folderSlugs.includes(folder.slug)).length;
+                return (
+                  <Pressable
+                    key={folder.slug}
+                    onPress={() => {
+                      setSelectedFolder(folder.slug);
+                      setTab("flashcards");
+                    }}
+                    style={({ pressed }) => [
+                      styles.listRow,
+                      index > 0 && { borderTopWidth: 1, borderTopColor: colors.line },
+                      { opacity: pressed ? 0.75 : 1 },
+                    ]}
+                  >
+                    <Text style={[styles.itemTitle, { color: colors.ink }]}>{folder.title}</Text>
+                    <Text style={[styles.meta, { color: colors.faint }]}>
+                      {count} {count === 1 ? "set" : "sets"}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )
+        ) : null}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  content: { padding: 20, paddingBottom: 40 },
+  eyebrow: { fontSize: 11, fontWeight: "600", letterSpacing: 1 },
+  title: { marginTop: 6, fontSize: 32, fontWeight: "700", letterSpacing: -0.6 },
+  segmented: {
+    marginTop: 18,
+    flexDirection: "row",
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 4,
+  },
+  segmentButton: {
+    flex: 1,
+    height: 36,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  segmentText: { fontSize: 13, fontWeight: "600" },
+  chips: { marginTop: 14, gap: 8, paddingBottom: 4 },
+  chip: {
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+  },
+  chipText: { fontSize: 13, fontWeight: "500" },
+  empty: { marginTop: 28, textAlign: "center", fontSize: 15 },
+  listCard: { marginTop: 16, borderRadius: 16, borderWidth: 1, overflow: "hidden" },
+  listRow: { padding: 16 },
+  itemTitle: { fontSize: 16, fontWeight: "600" },
+  itemSub: { marginTop: 4, fontSize: 14 },
+  meta: { marginTop: 6, fontSize: 12 },
+});

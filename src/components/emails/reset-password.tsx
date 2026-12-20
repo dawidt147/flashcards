@@ -14,7 +14,6 @@ import { EmailHeader } from '@/components/emails/sections/header';
 import { ResetPasswordEmailProps } from '@/types/emails';
 
 export const ResetPasswordEmail = ({
-  email,
   userName,
   company,
   resetPasswordLink,

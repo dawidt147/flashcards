@@ -6,7 +6,7 @@ import type { Id } from "@/root/convex/_generated/dataModel";
 import { createNote, saveNote, setNoteRead } from "@/lib/convex/notes";
 import { getUserByEmail } from "@/lib/convex/users";
 import { slugify } from "@/lib/utils/string";
-import { languageSchema, type Language } from "@/types/interfaces";
+import { languageSchema } from "@/types/interfaces";
 
 export type NoteInput = {
   noteId?: string;

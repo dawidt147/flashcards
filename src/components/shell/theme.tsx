@@ -5,14 +5,12 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useLayoutEffect,
-  useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { Moon, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { IconButton } from "@/components/ui/icon-button";
-import { cn } from "@/lib/ui/cn";
 import { KERNEL_THEME_KEY } from "@/components/shell/theme-boot";
 
 export type ThemePreference = "light" | "dark" | "system";
@@ -26,13 +24,34 @@ type ThemeContextValue = {
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
+const listeners = new Set<() => void>();
+
+function notify() {
+  for (const listener of listeners) {
+    listener();
+  }
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const onChange = () => {
+    if (readPreference() === "system") {
+      applyDomTheme(systemTheme());
+    }
+    listener();
+  };
+  media.addEventListener("change", onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    listeners.delete(listener);
+    media.removeEventListener("change", onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
 
 function systemTheme(): ThemeName {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
-
-function resolveTheme(preference: ThemePreference): ThemeName {
-  return preference === "system" ? systemTheme() : preference;
 }
 
 function readPreference(): ThemePreference {
@@ -43,39 +62,42 @@ function readPreference(): ThemePreference {
   return "system";
 }
 
-function applyTheme(preference: ThemePreference) {
-  const theme = resolveTheme(preference);
+function readResolvedTheme(): ThemeName {
+  const preference = readPreference();
+  return preference === "system" ? systemTheme() : preference;
+}
+
+function applyDomTheme(theme: ThemeName) {
   document.documentElement.classList.toggle("dark", theme === "dark");
   document.documentElement.style.colorScheme = theme;
+}
+
+function applyTheme(preference: ThemePreference) {
+  const theme = preference === "system" ? systemTheme() : preference;
+  applyDomTheme(theme);
   localStorage.setItem(KERNEL_THEME_KEY, preference);
   document.cookie = `${KERNEL_THEME_KEY}=${preference};path=/;max-age=31536000;samesite=lax`;
-  return theme;
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [preference, setPreference] = useState<ThemePreference>("dark");
-  const [theme, setResolved] = useState<ThemeName>("dark");
-
-  useLayoutEffect(() => {
-    const next = readPreference();
-    setPreference(next);
-    setResolved(applyTheme(next));
-  }, []);
+  const preference = useSyncExternalStore<ThemePreference>(
+    subscribe,
+    readPreference,
+    () => "dark",
+  );
+  const theme = useSyncExternalStore<ThemeName>(
+    subscribe,
+    readResolvedTheme,
+    () => "dark",
+  );
 
   useEffect(() => {
-    if (preference !== "system") {
-      return;
-    }
-
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => setResolved(applyTheme("system"));
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
-  }, [preference]);
+    applyDomTheme(theme);
+  }, [theme]);
 
   const setTheme = useCallback((next: ThemePreference) => {
-    setPreference(next);
-    setResolved(applyTheme(next));
+    applyTheme(next);
+    notify();
   }, []);
 
   const toggleTheme = useCallback(() => {

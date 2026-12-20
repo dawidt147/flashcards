@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { EmptyState } from "@/components/ui/empty-state";
 
@@ -76,13 +76,12 @@ function formatDuration(ms: number) {
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
+const emptySubscribe = () => () => {};
+
 export function ProgressScreen({ sessions }: { sessions: ProgressSession[] }) {
   const t = useTranslations("ProgressPage");
   const locale = useLocale();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const days = useMemo(() => (mounted ? activityDays(sessions) : []), [mounted, sessions]);
   const cards = sessions.reduce((sum, session) => sum + session.cardCount, 0);
   const elapsed = sessions.reduce((sum, session) => sum + session.elapsedMs, 0);

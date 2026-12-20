@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
 export type HomeSet = {
   id: string;
@@ -31,14 +31,11 @@ export function recentSets(sets: HomeSet[], featured: HomeSet | null) {
   return sets.filter((set) => set.id !== featured.id);
 }
 
+const emptySubscribe = () => () => {};
+
 export function useLocalNow() {
-  const [now, setNow] = useState<Date | null>(null);
-
-  useEffect(() => {
-    setNow(new Date());
-  }, []);
-
-  return now;
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  return useMemo(() => (mounted ? new Date() : null), [mounted]);
 }
 
 export function greetingKey(date: Date) {

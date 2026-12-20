@@ -24,13 +24,12 @@ export function AppShell({ folders, user, children }: AppShellProps) {
   const router = useRouter();
   const t = useTranslations("Shell");
   const { openModal } = useModal();
-  const [newItemOpen, setNewItemOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
-
-  useEffect(() => {
-    setNewItemOpen(false);
-    setAccountOpen(false);
-  }, [pathname]);
+  const [openMenu, setOpenMenu] = useState<{
+    kind: "new" | "account";
+    pathname: string;
+  } | null>(null);
+  const newItemOpen = openMenu?.kind === "new" && openMenu.pathname === pathname;
+  const accountOpen = openMenu?.kind === "account" && openMenu.pathname === pathname;
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -51,8 +50,7 @@ export function AppShell({ folders, user, children }: AppShellProps) {
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setNewItemOpen(false);
-        setAccountOpen(false);
+        setOpenMenu(null);
       }
     };
 
@@ -61,18 +59,17 @@ export function AppShell({ folders, user, children }: AppShellProps) {
   }, [newItemOpen, accountOpen]);
 
   function createSet() {
-    setNewItemOpen(false);
+    setOpenMenu(null);
     router.push("/dashboard/create-set");
   }
 
   function createNote() {
-    setNewItemOpen(false);
+    setOpenMenu(null);
     router.push("/dashboard/notes/new");
   }
 
   function createFolder() {
-    setNewItemOpen(false);
-    setAccountOpen(false);
+    setOpenMenu(null);
     openModal("new-folder");
   }
 
@@ -86,29 +83,32 @@ export function AppShell({ folders, user, children }: AppShellProps) {
             type="button"
             aria-label={t("close")}
             className="fixed inset-0 z-20 hidden cursor-default bg-transparent lg:block"
-            onClick={() => {
-              setNewItemOpen(false);
-              setAccountOpen(false);
-            }}
+            onClick={() => setOpenMenu(null)}
           />
         ) : null}
         <DesktopSidebar
           folders={folders}
           user={user}
           accountOpen={accountOpen}
-          onToggleAccount={() => {
-            setAccountOpen((open) => !open);
-            setNewItemOpen(false);
-          }}
+          onToggleAccount={() =>
+            setOpenMenu((current) =>
+              current?.kind === "account" && current.pathname === pathname
+                ? null
+                : { kind: "account", pathname },
+            )
+          }
           onCreateFolder={createFolder}
         />
         <div className="flex min-w-0 flex-1 flex-col">
           <ShellHeader
             newItemOpen={newItemOpen}
-            onToggleNewItem={() => {
-              setNewItemOpen((open) => !open);
-              setAccountOpen(false);
-            }}
+            onToggleNewItem={() =>
+              setOpenMenu((current) =>
+                current?.kind === "new" && current.pathname === pathname
+                  ? null
+                  : { kind: "new", pathname },
+              )
+            }
             onCreateSet={createSet}
             onCreateNote={createNote}
             onCreateFolder={createFolder}
@@ -120,14 +120,17 @@ export function AppShell({ folders, user, children }: AppShellProps) {
         <MobileTabBar
           monogram={initial(user)}
           accountOpen={accountOpen}
-          onToggleAccount={() => {
-            setAccountOpen((open) => !open);
-            setNewItemOpen(false);
-          }}
+          onToggleAccount={() =>
+            setOpenMenu((current) =>
+              current?.kind === "account" && current.pathname === pathname
+                ? null
+                : { kind: "account", pathname },
+            )
+          }
         />
         <NewItemSheet
           open={newItemOpen}
-          onClose={() => setNewItemOpen(false)}
+          onClose={() => setOpenMenu(null)}
           onCreateSet={createSet}
           onCreateNote={createNote}
           onCreateFolder={createFolder}
@@ -135,7 +138,7 @@ export function AppShell({ folders, user, children }: AppShellProps) {
         <AccountSheet
           open={accountOpen}
           user={user}
-          onClose={() => setAccountOpen(false)}
+          onClose={() => setOpenMenu(null)}
         />
       </div>
     </ThemeProvider>

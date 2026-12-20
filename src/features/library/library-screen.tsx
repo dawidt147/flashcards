@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { useState, useTransition, type ReactNode } from "react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { FolderPlus, LayoutGrid, List, Search } from "lucide-react";
@@ -63,12 +64,12 @@ export function LibraryScreen({
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("recent");
   const [view, setView] = useState<ViewKey>("grid");
-  const [overrides, setOverrides] = useState<Record<string, boolean>>({});
+  const [overrideState, setOverrideState] = useState<{
+    sets: LibrarySet[];
+    map: Record<string, boolean>;
+  }>({ sets, map: {} });
+  const overrides = overrideState.sets === sets ? overrideState.map : {};
   const [, startTransition] = useTransition();
-
-  useEffect(() => {
-    setOverrides({});
-  }, [sets]);
 
   function selectFolder(slug: string | null) {
     const next = new URLSearchParams(params.toString());
@@ -105,14 +106,20 @@ export function LibraryScreen({
   function toggleFolder(set: LibrarySet, slug: string) {
     const nextLinked = !isLinked(set, slug);
     const key = `${set.id}:${slug}`;
-    setOverrides((current) => ({ ...current, [key]: nextLinked }));
+    setOverrideState((current) => ({
+      sets,
+      map: { ...(current.sets === sets ? current.map : {}), [key]: nextLinked },
+    }));
     startTransition(async () => {
       const result = await setSetInFolder(set.id, slug, nextLinked);
       if (!result.ok) {
-        setOverrides((current) => {
-          const copy = { ...current };
+        setOverrideState((current) => {
+          if (current.sets !== sets) {
+            return current;
+          }
+          const copy = { ...current.map };
           delete copy[key];
-          return copy;
+          return { sets, map: copy };
         });
         return;
       }
@@ -503,9 +510,9 @@ function NotesList({ notes }: { notes: LibraryNote[] }) {
           title={t("emptyNotesTitle")}
           body={t("emptyNotesBody")}
           action={
-            <a href="/dashboard/notes/new" className="inline-flex h-9 items-center rounded-md bg-cyan px-3 text-sm font-medium text-onaccent">
+            <Link href="/dashboard/notes/new" className="inline-flex h-9 items-center rounded-md bg-cyan px-3 text-sm font-medium text-onaccent">
               {t("newNote")}
-            </a>
+            </Link>
           }
         />
       </div>
@@ -515,9 +522,9 @@ function NotesList({ notes }: { notes: LibraryNote[] }) {
   return (
     <div className="mt-5">
       <div className="mb-3 flex justify-end">
-        <a href="/dashboard/notes/new" className="text-sm text-cyan">
+        <Link href="/dashboard/notes/new" className="text-sm text-cyan">
           {t("newNote")}
-        </a>
+        </Link>
       </div>
       <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
         {ordered.map((note) => (

@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "Kernel",
+    "slug": "kernel",
+    "owner": "marsup.dev",
+    "scheme": "kernel",
+    "version": "1.0.0",
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#090d17",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-web-browser"
+    ],
+    "extra": {
+      "convexUrl": "https://focused-dove-293.eu-west-1.convex.cloud",
+      "convexSiteUrl": "https://focused-dove-293.eu-west-1.convex.site",
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "85474340-a250-4051-9bc1-8d1c4023d4ae"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/85474340-a250-4051-9bc1-8d1c4023d4ae"
+    }
+  }
+}

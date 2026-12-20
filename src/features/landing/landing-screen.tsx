@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { ArrowRight, Check, Menu, X } from "lucide-react";
@@ -18,10 +19,10 @@ export function LandingScreen({ signedIn }: { signedIn: boolean }) {
     <div className="min-h-dvh bg-bg text-ink">
       <header className="sticky top-0 z-30 border-b border-line bg-bg/80 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-6 px-4 sm:px-6">
-          <a href="/" className="flex items-center gap-2.5">
+          <Link href="/" className="flex items-center gap-2.5">
             <KernelMark />
             <span className="font-semibold tracking-tight">{t("brand")}</span>
-          </a>
+          </Link>
           <nav className="hidden items-center gap-6 text-sm text-muted md:flex">
             <a href="#features" className="hover:text-ink">{t("features")}</a>
             <a href="#how" className="hover:text-ink">{t("how")}</a>
