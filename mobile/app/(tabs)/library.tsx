@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Plus } from "lucide-react-native";
 import { api } from "@convex/_generated/api";
 import { useThemeColors } from "@/theme";
 
@@ -37,8 +38,22 @@ export default function LibraryScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={[styles.eyebrow, { color: colors.faint }]}>SUBJECTS → SETS → CARDS</Text>
-        <Text style={[styles.title, { color: colors.ink }]}>Library</Text>
+        <View style={styles.headerRow}>
+          <View>
+            <Text style={[styles.eyebrow, { color: colors.faint }]}>SUBJECTS → SETS → CARDS</Text>
+            <Text style={[styles.title, { color: colors.ink }]}>Library</Text>
+          </View>
+          <Pressable
+            onPress={() => router.push("/editor")}
+            style={({ pressed }) => [
+              styles.newButton,
+              { backgroundColor: colors.cyan, opacity: pressed ? 0.85 : 1 },
+            ]}
+          >
+            <Plus color={colors.onaccent} size={16} />
+            <Text style={[styles.newButtonText, { color: colors.onaccent }]}>New set</Text>
+          </Pressable>
+        </View>
 
         {/* Tabs */}
         <View style={[styles.segmented, { backgroundColor: colors.surface, borderColor: colors.line }]}>
@@ -209,6 +224,22 @@ const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 40 },
   eyebrow: { fontSize: 11, fontWeight: "600", letterSpacing: 1 },
   title: { marginTop: 6, fontSize: 32, fontWeight: "700", letterSpacing: -0.6 },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  newButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    height: 36,
+    marginBottom: 4,
+  },
+  newButtonText: { fontSize: 13, fontWeight: "700" },
   segmented: {
     marginTop: 18,
     flexDirection: "row",

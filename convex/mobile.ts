@@ -1,6 +1,7 @@
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
+import { getNextKey } from "./counters";
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -675,5 +676,171 @@ export const getProgress = query({
       troubleTerms,
       recentSessions,
     };
+  },
+});
+
+const mobileLanguageValidator = v.union(v.literal("english"), v.literal("polish"));
+
+function slugifyTitle(title: string) {
+  const slug = title
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 64);
+  return slug || "set";
+}
+
+export const saveMobileSet = mutation({
+  args: {
+    courseId: v.optional(v.id("courses")),
+    title: v.string(),
+    description: v.string(),
+    termLanguage: mobileLanguageValidator,
+    definitionLanguage: mobileLanguageValidator,
+    folderSlug: v.optional(v.union(v.string(), v.null())),
+    cards: v.array(
+      v.object({
+        id: v.optional(v.string()),
+        term: v.string(),
+        definition: v.string(),
+      }),
+    ),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const title = args.title.trim();
+    const description = args.description.trim();
+
+    if (!title) {
+      throw new Error("Title is required.");
+    }
+
+    const cleanCards = args.cards
+      .map((card) => ({
+        id: card.id?.trim() || crypto.randomUUID(),
+        term: card.term.trim(),
+        definition: card.definition.trim(),
+      }))
+      .filter((card) => card.term.length > 0 && card.definition.length > 0);
+
+    if (cleanCards.length === 0) {
+      throw new Error("Add at least one card with both a term and definition.");
+    }
+
+    const slug = slugifyTitle(title);
+    let courseId: Id<"courses">;
+
+    if (args.courseId) {
+      const existing = await ctx.db.get("courses", args.courseId);
+      if (!existing || existing.authorId !== user._id || existing.type !== "flashcards") {
+        throw new Error("Set not found.");
+      }
+
+      courseId = existing._id;
+      await ctx.db.patch("courses", courseId, {
+        title,
+        description,
+        slug,
+        permalink: `/dashboard/flashcards/${existing.key}/${slug}`,
+      });
+
+      const oldCards = await ctx.db
+        .query("flashcards")
+        .withIndex("byCourseId", (q) => q.eq("courseId", courseId))
+        .collect();
+      for (const old of oldCards) {
+        await ctx.db.delete("flashcards", old._id);
+      }
+    } else {
+      const key = await getNextKey(ctx, "courses");
+      courseId = await ctx.db.insert("courses", {
+        key,
+        authorId: user._id,
+        type: "flashcards",
+        slug,
+        permalink: `/dashboard/flashcards/${key}/${slug}`,
+        visibility: "private",
+        title,
+        description,
+      });
+    }
+
+    for (let index = 0; index < cleanCards.length; index += 1) {
+      const card = cleanCards[index];
+      await ctx.db.insert("flashcards", {
+        courseId,
+        data: {
+          id: card.id,
+          term: card.term,
+          definition: card.definition,
+          termLanguage: args.termLanguage,
+          definitionLanguage: args.definitionLanguage,
+          order: index,
+        },
+      });
+    }
+
+    if (args.folderSlug !== undefined) {
+      const existingLinks = await ctx.db
+        .query("taxonomyRelationships")
+        .withIndex("byCourseId", (q) => q.eq("courseId", courseId))
+        .collect();
+      for (const link of existingLinks) {
+        await ctx.db.delete("taxonomyRelationships", link._id);
+      }
+
+      if (args.folderSlug) {
+        const folders = await ctx.db
+          .query("taxonomies")
+          .withIndex("byAuthorIdAndType", (q) =>
+            q.eq("authorId", user._id).eq("type", "folder"),
+          )
+          .collect();
+        const match = folders.find((f) => f.slug === args.folderSlug);
+        if (match) {
+          await ctx.db.insert("taxonomyRelationships", {
+            courseId,
+            taxonomyId: match._id,
+          });
+        }
+      }
+    }
+
+    return { courseId };
+  },
+});
+
+export const deleteMobileSet = mutation({
+  args: {
+    courseId: v.id("courses"),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const course = await ctx.db.get("courses", args.courseId);
+    if (!course || course.authorId !== user._id || course.type !== "flashcards") {
+      return false;
+    }
+
+    const [cards, links] = await Promise.all([
+      ctx.db
+        .query("flashcards")
+        .withIndex("byCourseId", (q) => q.eq("courseId", course._id))
+        .collect(),
+      ctx.db
+        .query("taxonomyRelationships")
+        .withIndex("byCourseId", (q) => q.eq("courseId", course._id))
+        .collect(),
+    ]);
+
+    for (const card of cards) {
+      await ctx.db.delete("flashcards", card._id);
+    }
+    for (const link of links) {
+      await ctx.db.delete("taxonomyRelationships", link._id);
+    }
+    await ctx.db.delete("courses", course._id);
+    return true;
   },
 });

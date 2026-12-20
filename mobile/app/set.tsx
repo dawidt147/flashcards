@@ -9,7 +9,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowLeft, Brain, Play, Volume2 } from "lucide-react-native";
+import { ArrowLeft, Brain, Pencil, Play, Volume2 } from "lucide-react-native";
 import type { Id } from "@convex/_generated/dataModel";
 import { api } from "@convex/_generated/api";
 import { speakText } from "@/speech";
@@ -71,7 +71,16 @@ export default function SetDetailScreen() {
           {set.cards.length} {set.cards.length === 1 ? "TERM" : "TERMS"}
           {pairLabel ? ` · ${pairLabel}` : ""}
         </Text>
-        <View style={{ width: 36 }} />
+        <Pressable
+          onPress={() =>
+            router.push({ pathname: "/editor", params: { courseId: set.courseId } })
+          }
+          hitSlop={10}
+          accessibilityLabel="Edit set"
+          style={[styles.iconButton, { borderColor: colors.line, backgroundColor: colors.surface }]}
+        >
+          <Pencil color={colors.ink} size={16} />
+        </Pressable>
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>

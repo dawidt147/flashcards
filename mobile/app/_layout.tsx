@@ -22,6 +22,12 @@ export default function RootLayout() {
           <Stack.Screen name="note" />
           <Stack.Screen name="set" />
           <Stack.Screen
+            name="editor"
+            options={{
+              presentation: "modal",
+            }}
+          />
+          <Stack.Screen
             name="session"
             options={{
               presentation: "fullScreenModal",
