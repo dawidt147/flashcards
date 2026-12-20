@@ -18,6 +18,8 @@ import { DragDropProvider } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { move } from "@dnd-kit/helpers";
 import { saveFlashcardSet, type EditorSaveError } from "@/lib/actions/editor";
+import { ImportModal } from "@/features/editor/import-modal";
+import type { ParsedImportCard } from "@/lib/import/parse-cards";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/ui/cn";
 import type { Language } from "@/types/interfaces";
@@ -93,6 +95,7 @@ export function EditorScreen(props: EditorScreenProps) {
   const [baseline, setBaseline] = useState<EditorDraft>(() => draftFrom(props));
   const [draft, setDraft] = useState<EditorDraft>(() => draftFrom(props));
   const [error, setError] = useState<{ code: EditorSaveError; card?: number } | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
   const dirty = !sameDraft(draft, baseline);
   const focused = draft.cards.find((card) => card.id === focusId) ?? null;
   const preview = focused ?? draft.cards[0];
@@ -121,6 +124,28 @@ export function EditorScreen(props: EditorScreenProps) {
     const card = blankCard();
     setDraft((current) => ({ ...current, cards: [...current.cards, card] }));
     setFocus(card.id);
+  }
+
+  function importCards(imported: ParsedImportCard[]) {
+    if (imported.length === 0) return;
+
+    const newCards: EditorCardDraft[] = imported.map((item) => ({
+      id: crypto.randomUUID(),
+      term: item.term,
+      definition: item.definition,
+    }));
+
+    setDraft((current) => {
+      const nonEmptyExisting = current.cards.filter(
+        (card) => card.term.trim() !== "" || card.definition.trim() !== "",
+      );
+      return {
+        ...current,
+        cards: [...nonEmptyExisting, ...newCards],
+      };
+    });
+    setError(null);
+    setFocus(null);
   }
 
   function deleteCard(id: string) {
@@ -324,9 +349,18 @@ export function EditorScreen(props: EditorScreenProps) {
           </section>
 
           <section className="rounded-xl border border-line bg-surface p-4 sm:p-5">
-            <h2 className="font-mono text-[11px] tracking-wider text-faint uppercase">
-              02 · {t("cards")} · {draft.cards.length}
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-mono text-[11px] tracking-wider text-faint uppercase">
+                02 · {t("cards")} · {draft.cards.length}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setImportOpen(true)}
+                className="inline-flex h-8 items-center rounded-full border border-line bg-bg px-3 text-xs font-medium text-ink transition-colors hover:border-cyan hover:text-cyan"
+              >
+                {t("importButton")}
+              </button>
+            </div>
             <DragDropProvider
               onDragEnd={(event) => {
                 setDraft((current) => ({ ...current, cards: move(current.cards, event) }));
@@ -390,6 +424,12 @@ export function EditorScreen(props: EditorScreenProps) {
           <p className="mt-3 text-sm text-muted">{preview?.definition || t("definition")}</p>
         </div>
       </aside>
+
+      <ImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImport={importCards}
+      />
     </div>
   );
 }
