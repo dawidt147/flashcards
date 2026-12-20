@@ -4,8 +4,8 @@ import { useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { FolderPlus, LayoutGrid, List, Search } from "lucide-react";
-import { setSetInFolder } from "@/lib/actions/library";
+import { FolderPlus, LayoutGrid, List, Search, Trash2 } from "lucide-react";
+import { deleteFolder, setSetInFolder } from "@/lib/actions/library";
 import type { LibraryFolder, LibrarySet } from "@/lib/convex/library";
 import { useModal } from "@/providers/ModalProvider";
 import { Button } from "@/components/ui/button";
@@ -206,6 +206,17 @@ export function LibraryScreen({
           isLinked={isLinked}
           onOpen={selectFolder}
           onCreate={() => openModal("new-folder")}
+          onDelete={(slug) => {
+            startTransition(async () => {
+              const res = await deleteFolder(slug);
+              if (res.ok) {
+                if (folderSlug === slug) {
+                  selectFolder(null);
+                }
+                router.refresh();
+              }
+            });
+          }}
         />
       ) : null}
 
@@ -400,12 +411,14 @@ function FolderList({
   isLinked,
   onOpen,
   onCreate,
+  onDelete,
 }: {
   folders: LibraryFolder[];
   sets: LibrarySet[];
   isLinked: (set: LibrarySet, slug: string) => boolean;
   onOpen: (slug: string) => void;
   onCreate: () => void;
+  onDelete: (slug: string) => void;
 }) {
   const t = useTranslations("LibraryPage");
 
@@ -431,15 +444,28 @@ function FolderList({
       {folders.map((folder, index) => {
         const count = sets.filter((set) => isLinked(set, folder.slug)).length;
         return (
-          <li key={folder.slug}>
+          <li key={folder.slug} className="flex items-center">
             <button
               type="button"
               onClick={() => onOpen(folder.slug)}
-              className="flex min-h-[64px] w-full items-center gap-3 px-4 text-left hover:bg-raised/40"
+              className="flex min-h-[64px] min-w-0 flex-1 items-center gap-3 px-4 text-left hover:bg-raised/40"
             >
-              <span className={cn("h-2.5 w-2.5 rounded-sm", toneFor(index).dot)} />
+              <span className={cn("h-2.5 w-2.5 shrink-0 rounded-sm", toneFor(index).dot)} />
               <span className="min-w-0 flex-1 truncate text-[16px] font-medium">{folder.title}</span>
               <span className="font-mono text-[11px] text-faint">{t("sets", { count })}</span>
+            </button>
+            <button
+              type="button"
+              aria-label={t("deleteFolder")}
+              title={t("deleteFolder")}
+              onClick={() => {
+                if (window.confirm(t("confirmDeleteFolder", { title: folder.title }))) {
+                  onDelete(folder.slug);
+                }
+              }}
+              className="mr-3 grid h-9 w-9 shrink-0 place-items-center rounded-md text-faint hover:bg-rose/10 hover:text-rose"
+            >
+              <Trash2 className="h-4 w-4" />
             </button>
           </li>
         );

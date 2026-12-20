@@ -14,11 +14,12 @@ import { cn } from "@/lib/ui/cn";
 
 type ImportModalProps = {
   open: boolean;
+  withExamples?: boolean;
   onClose: () => void;
   onImport: (cards: ParsedImportCard[]) => void;
 };
 
-export function ImportModal({ open, onClose, onImport }: ImportModalProps) {
+export function ImportModal({ open, withExamples = false, onClose, onImport }: ImportModalProps) {
   const t = useTranslations("EditorPage.import");
   const [rawText, setRawText] = useState("");
   const [termMode, setTermMode] = useState<TermDelimiterMode>("tab");
@@ -35,8 +36,9 @@ export function ImportModal({ open, onClose, onImport }: ImportModalProps) {
         cardMode,
         customCardDelimiter: customCard,
         swap,
+        withExamples,
       }),
-    [rawText, termMode, customTerm, cardMode, customCard, swap],
+    [rawText, termMode, customTerm, cardMode, customCard, swap, withExamples],
   );
 
   useEffect(() => {
@@ -110,7 +112,7 @@ export function ImportModal({ open, onClose, onImport }: ImportModalProps) {
             value={rawText}
             onChange={(event) => setRawText(event.target.value)}
             onKeyDown={handleTextareaKeyDown}
-            placeholder={t("placeholder")}
+            placeholder={withExamples ? t("placeholderExamples") : t("placeholder")}
             rows={7}
             spellCheck={false}
             className="w-full rounded-xl border border-line bg-bg p-3.5 font-mono text-sm leading-relaxed text-ink placeholder:text-faint focus:border-cyan focus:outline-none"
@@ -249,6 +251,9 @@ export function ImportModal({ open, onClose, onImport }: ImportModalProps) {
                       <p className="break-words text-sm text-ink">
                         {card.term || <span className="text-faint">—</span>}
                       </p>
+                      {card.termExample ? (
+                        <p className="mt-1 break-words text-xs italic text-muted">{card.termExample}</p>
+                      ) : null}
                     </div>
                     <div className="min-w-0 sm:border-l sm:border-line sm:pl-3">
                       <p className="font-mono text-[10px] tracking-wider text-faint uppercase sm:hidden">
@@ -257,6 +262,9 @@ export function ImportModal({ open, onClose, onImport }: ImportModalProps) {
                       <p className="break-words text-sm text-muted">
                         {card.definition || <span className="text-faint">—</span>}
                       </p>
+                      {card.definitionExample ? (
+                        <p className="mt-1 break-words text-xs italic text-faint">{card.definitionExample}</p>
+                      ) : null}
                     </div>
                   </li>
                 ))}

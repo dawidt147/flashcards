@@ -23,6 +23,8 @@ type StudyCard = {
   courseId: Id<"courses">;
   term: string;
   definition: string;
+  termExample?: string;
+  definitionExample?: string;
   termLanguage?: "english" | "polish";
   definitionLanguage?: "english" | "polish";
 };
@@ -201,6 +203,7 @@ export default function SessionScreen() {
   }
 
   const activeText = flipped ? current!.definition : current!.term;
+  const activeExample = flipped ? current!.definitionExample : current!.termExample;
   const activeLanguage = flipped ? current!.definitionLanguage : current!.termLanguage;
 
   const gradeButtons: Array<{ key: GradeKey; label: string; color: string }> = [
@@ -244,20 +247,41 @@ export default function SessionScreen() {
               {flipped ? "DEFINITION" : "TERM"}
               {activeLanguage ? ` · ${activeLanguage.toUpperCase()}` : ""}
             </Text>
-            <Pressable
-              onPress={(event) => {
-                event.stopPropagation();
-                speakText(activeText, activeLanguage);
-              }}
-              style={[styles.audioBtn, { borderColor: colors.line }]}
-              accessibilityLabel="Play audio"
-            >
-              <Volume2 color={colors.cyan} size={18} />
-            </Pressable>
           </View>
 
           <View style={styles.cardBody}>
-            <Text style={[styles.cardText, { color: colors.ink }]}>{activeText}</Text>
+            <View style={styles.inlineAudioRow}>
+              <Text style={[styles.cardText, { color: colors.ink }]}>{activeText}</Text>
+              <Pressable
+                onPress={(event) => {
+                  event.stopPropagation();
+                  speakText(activeText, activeLanguage);
+                }}
+                hitSlop={10}
+                style={[styles.inlineAudioBtn, { borderColor: colors.line }]}
+                accessibilityLabel="Play audio"
+              >
+                <Volume2 color={colors.cyan} size={17} />
+              </Pressable>
+            </View>
+            {activeExample ? (
+              <View style={styles.exampleRow}>
+                <Text style={[styles.cardExample, { color: colors.muted }]}>
+                  {activeExample}
+                </Text>
+                <Pressable
+                  onPress={(event) => {
+                    event.stopPropagation();
+                    speakText(activeExample, activeLanguage);
+                  }}
+                  hitSlop={10}
+                  style={[styles.inlineAudioBtnSm, { borderColor: colors.line }]}
+                  accessibilityLabel="Play example audio"
+                >
+                  <Volume2 color={colors.muted} size={15} />
+                </Pressable>
+              </View>
+            ) : null}
           </View>
 
           <Text style={[styles.tapHint, { color: colors.faint }]}>
@@ -334,8 +358,39 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  cardBody: { flex: 1, justifyContent: "center", alignItems: "center", paddingVertical: 24 },
-  cardText: { fontSize: 30, fontWeight: "600", textAlign: "center", letterSpacing: -0.5 },
+  cardBody: { flex: 1, justifyContent: "center", alignItems: "center", paddingVertical: 24, gap: 16 },
+  inlineAudioRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    flexWrap: "wrap",
+    gap: 10,
+  },
+  inlineAudioBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 999,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  exampleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingHorizontal: 8,
+  },
+  inlineAudioBtnSm: {
+    width: 30,
+    height: 30,
+    borderRadius: 999,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cardText: { fontSize: 30, fontWeight: "600", textAlign: "center", letterSpacing: -0.5, flexShrink: 1 },
+  cardExample: { fontSize: 16, fontStyle: "italic", textAlign: "center", lineHeight: 23, flexShrink: 1 },
   tapHint: { textAlign: "center", fontSize: 12 },
   bottomBar: { padding: 20, paddingBottom: 24 },
   gradeGrid: { flexDirection: "row", gap: 8 },

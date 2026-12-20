@@ -7,11 +7,14 @@ export type ParseCardsOptions = {
   cardMode: CardDelimiterMode;
   customCardDelimiter: string;
   swap?: boolean;
+  withExamples?: boolean;
 };
 
 export type ParsedImportCard = {
   term: string;
   definition: string;
+  termExample?: string;
+  definitionExample?: string;
   incomplete: boolean;
 };
 
@@ -49,9 +52,7 @@ export function parseImportedCards(
   const cardDelimiter = resolveCardDelimiter(options.cardMode, options.customCardDelimiter);
   const termDelimiter = resolveTermDelimiter(options.termMode, options.customTermDelimiter);
 
-  const chunks = cardDelimiter
-    ? normalized.split(cardDelimiter)
-    : [normalized];
+  const chunks = cardDelimiter ? normalized.split(cardDelimiter) : [normalized];
 
   const cards: ParsedImportCard[] = [];
   let validCount = 0;
@@ -61,18 +62,39 @@ export function parseImportedCards(
     if (!chunk.trim()) continue;
 
     let left = chunk.trim();
+    let leftExample = "";
     let right = "";
+    let rightExample = "";
 
     if (termDelimiter) {
-      const splitIndex = chunk.indexOf(termDelimiter);
-      if (splitIndex !== -1) {
-        left = chunk.slice(0, splitIndex).trim();
-        right = chunk.slice(splitIndex + termDelimiter.length).trim();
+      if (options.withExamples) {
+        const parts = chunk.split(termDelimiter).map((p) => p.trim());
+        if (parts.length >= 4) {
+          left = parts[0] ?? "";
+          leftExample = parts[1] ?? "";
+          right = parts[2] ?? "";
+          rightExample = parts.slice(3).join(termDelimiter).trim();
+        } else if (parts.length === 3) {
+          left = parts[0] ?? "";
+          leftExample = parts[1] ?? "";
+          right = parts[2] ?? "";
+        } else {
+          left = parts[0] ?? "";
+          right = parts[1] ?? "";
+        }
+      } else {
+        const splitIndex = chunk.indexOf(termDelimiter);
+        if (splitIndex !== -1) {
+          left = chunk.slice(0, splitIndex).trim();
+          right = chunk.slice(splitIndex + termDelimiter.length).trim();
+        }
       }
     }
 
     const term = options.swap ? right : left;
     const definition = options.swap ? left : right;
+    const termExample = (options.swap ? rightExample : leftExample) || undefined;
+    const definitionExample = (options.swap ? leftExample : rightExample) || undefined;
 
     if (!term && !definition) continue;
 
@@ -83,7 +105,7 @@ export function parseImportedCards(
       validCount += 1;
     }
 
-    cards.push({ term, definition, incomplete });
+    cards.push({ term, definition, termExample, definitionExample, incomplete });
   }
 
   return { cards, validCount, incompleteCount };

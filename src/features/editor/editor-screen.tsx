@@ -33,6 +33,8 @@ export type EditorCardDraft = {
   id: string;
   term: string;
   definition: string;
+  termExample?: string;
+  definitionExample?: string;
 };
 
 type EditorDraft = {
@@ -42,6 +44,7 @@ type EditorDraft = {
   termLanguage: Language;
   definitionLanguage: Language;
   folderSlug: string | null;
+  withExamples: boolean;
   cards: EditorCardDraft[];
 };
 
@@ -62,7 +65,7 @@ type EditorScreenProps = {
 const languages: Language[] = ["english", "polish"];
 
 function blankCard(): EditorCardDraft {
-  return { id: crypto.randomUUID(), term: "", definition: "" };
+  return { id: crypto.randomUUID(), term: "", definition: "", termExample: "", definitionExample: "" };
 }
 
 function sameDraft(left: EditorDraft, right: EditorDraft) {
@@ -73,6 +76,7 @@ function sameDraft(left: EditorDraft, right: EditorDraft) {
     left.termLanguage !== right.termLanguage ||
     left.definitionLanguage !== right.definitionLanguage ||
     left.folderSlug !== right.folderSlug ||
+    left.withExamples !== right.withExamples ||
     left.cards.length !== right.cards.length
   ) {
     return false;
@@ -80,7 +84,10 @@ function sameDraft(left: EditorDraft, right: EditorDraft) {
 
   return left.cards.every(
     (card, index) =>
-      card.term === right.cards[index]?.term && card.definition === right.cards[index]?.definition,
+      card.term === right.cards[index]?.term &&
+      card.definition === right.cards[index]?.definition &&
+      (card.termExample ?? "") === (right.cards[index]?.termExample ?? "") &&
+      (card.definitionExample ?? "") === (right.cards[index]?.definitionExample ?? ""),
   );
 }
 
@@ -129,10 +136,15 @@ export function EditorScreen(props: EditorScreenProps) {
   function importCards(imported: ParsedImportCard[]) {
     if (imported.length === 0) return;
 
+    const importedHasExamples = imported.some(
+      (item) => Boolean(item.termExample) || Boolean(item.definitionExample),
+    );
     const newCards: EditorCardDraft[] = imported.map((item) => ({
       id: crypto.randomUUID(),
       term: item.term,
       definition: item.definition,
+      termExample: item.termExample ?? "",
+      definitionExample: item.definitionExample ?? "",
     }));
 
     setDraft((current) => {
@@ -141,6 +153,7 @@ export function EditorScreen(props: EditorScreenProps) {
       );
       return {
         ...current,
+        withExamples: current.withExamples || importedHasExamples,
         cards: [...nonEmptyExisting, ...newCards],
       };
     });
@@ -171,7 +184,16 @@ export function EditorScreen(props: EditorScreenProps) {
         termLanguage: draft.termLanguage,
         definitionLanguage: draft.definitionLanguage,
         folderSlug: draft.folderSlug,
-        cards: draft.cards.map((card) => ({ term: card.term, definition: card.definition })),
+        cards: draft.cards.map((card) => ({
+          term: card.term,
+          definition: card.definition,
+          ...(draft.withExamples
+            ? {
+                termExample: card.termExample ?? "",
+                definitionExample: card.definitionExample ?? "",
+              }
+            : {}),
+        })),
       });
 
       if (!result.ok) {
@@ -185,6 +207,8 @@ export function EditorScreen(props: EditorScreenProps) {
               id: card.id,
               term: card.term,
               definition: card.definition,
+              termExample: card.termExample ?? "",
+              definitionExample: card.definitionExample ?? "",
             }))
           : [blankCard()];
       const next = { ...draft, title: draft.title.trim(), description: draft.description.trim(), cards };
@@ -325,27 +349,60 @@ export function EditorScreen(props: EditorScreenProps) {
                 rows={3}
               />
             </label>
-            <fieldset className="mt-4">
-              <legend className="font-mono text-[11px] tracking-wider text-faint uppercase">{t("visibility")}</legend>
-              <div className="mt-1.5 flex gap-2">
-                {(["private", "public"] as const).map((value) => (
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <fieldset>
+                <legend className="font-mono text-[11px] tracking-wider text-faint uppercase">{t("visibility")}</legend>
+                <div className="mt-1.5 flex gap-2">
+                  {(["private", "public"] as const).map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={draft.visibility === value}
+                      onClick={() => setDraft((current) => ({ ...current, visibility: value }))}
+                      className={cn(
+                        "h-8 rounded-full border px-3 text-[13px] font-medium",
+                        draft.visibility === value
+                          ? "border-transparent bg-ink text-bg"
+                          : "border-line text-muted hover:text-ink",
+                      )}
+                    >
+                      {t(value)}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend className="font-mono text-[11px] tracking-wider text-faint uppercase">{t("cardFormat")}</legend>
+                <div className="mt-1.5 flex flex-wrap gap-2">
                   <button
-                    key={value}
                     type="button"
-                    aria-pressed={draft.visibility === value}
-                    onClick={() => setDraft((current) => ({ ...current, visibility: value }))}
+                    aria-pressed={!draft.withExamples}
+                    onClick={() => setDraft((current) => ({ ...current, withExamples: false }))}
                     className={cn(
                       "h-8 rounded-full border px-3 text-[13px] font-medium",
-                      draft.visibility === value
+                      !draft.withExamples
                         ? "border-transparent bg-ink text-bg"
                         : "border-line text-muted hover:text-ink",
                     )}
                   >
-                    {t(value)}
+                    {t("formatSimple")}
                   </button>
-                ))}
-              </div>
-            </fieldset>
+                  <button
+                    type="button"
+                    aria-pressed={draft.withExamples}
+                    onClick={() => setDraft((current) => ({ ...current, withExamples: true }))}
+                    className={cn(
+                      "h-8 rounded-full border px-3 text-[13px] font-medium",
+                      draft.withExamples
+                        ? "border-transparent bg-ink text-bg"
+                        : "border-line text-muted hover:text-ink",
+                    )}
+                  >
+                    {t("formatExamples")}
+                  </button>
+                </div>
+              </fieldset>
+            </div>
           </section>
 
           <section className="rounded-xl border border-line bg-surface p-4 sm:p-5">
@@ -372,6 +429,7 @@ export function EditorScreen(props: EditorScreenProps) {
                     key={card.id}
                     card={card}
                     index={index}
+                    withExamples={draft.withExamples}
                     focused={focused?.id === card.id}
                     collapsed={Boolean(focused) && focused?.id !== card.id}
                     invalid={error?.code === "card" && error.card === index + 1}
@@ -421,12 +479,19 @@ export function EditorScreen(props: EditorScreenProps) {
             {common(`language.${draft.termLanguage}`)} → {common(`language.${draft.definitionLanguage}`)}
           </p>
           <p className="mt-6 text-2xl font-semibold tracking-tight">{preview?.term || "—"}</p>
+          {draft.withExamples && preview?.termExample ? (
+            <p className="mt-1.5 text-sm italic text-muted">{preview.termExample}</p>
+          ) : null}
           <p className="mt-3 text-sm text-muted">{preview?.definition || t("definition")}</p>
+          {draft.withExamples && preview?.definitionExample ? (
+            <p className="mt-1 text-xs italic text-faint">{preview.definitionExample}</p>
+          ) : null}
         </div>
       </aside>
 
       <ImportModal
         open={importOpen}
+        withExamples={draft.withExamples}
         onClose={() => setImportOpen(false)}
         onImport={importCards}
       />
@@ -435,6 +500,9 @@ export function EditorScreen(props: EditorScreenProps) {
 }
 
 function draftFrom(props: EditorScreenProps): EditorDraft {
+  const withExamples = props.cards.some(
+    (card) => Boolean(card.termExample?.trim()) || Boolean(card.definitionExample?.trim()),
+  );
   return {
     title: props.title,
     description: props.description,
@@ -442,7 +510,15 @@ function draftFrom(props: EditorScreenProps): EditorDraft {
     termLanguage: props.termLanguage,
     definitionLanguage: props.definitionLanguage,
     folderSlug: props.folderSlug,
-    cards: props.cards.length > 0 ? props.cards : [blankCard()],
+    withExamples,
+    cards:
+      props.cards.length > 0
+        ? props.cards.map((card) => ({
+            ...card,
+            termExample: card.termExample ?? "",
+            definitionExample: card.definitionExample ?? "",
+          }))
+        : [blankCard()],
   };
 }
 
@@ -517,6 +593,7 @@ function InactiveTools({
 function CardRow({
   card,
   index,
+  withExamples,
   focused,
   collapsed,
   invalid,
@@ -526,6 +603,7 @@ function CardRow({
 }: {
   card: EditorCardDraft;
   index: number;
+  withExamples: boolean;
   focused: boolean;
   collapsed: boolean;
   invalid: boolean;
@@ -591,24 +669,56 @@ function CardRow({
             </div>
           </div>
           <div className="grid gap-3 lg:grid-cols-2">
-            <CardField
-              label={t("term")}
-              value={card.term}
-              onChange={(term) => onChange({ term })}
-              format={t("format")}
-              image={t("image")}
-              record={t("record")}
-              hint={t("inactive")}
-            />
-            <CardField
-              label={t("definition")}
-              value={card.definition}
-              onChange={(definition) => onChange({ definition })}
-              format={t("format")}
-              image={t("image")}
-              record={t("record")}
-              hint={t("inactive")}
-            />
+            <div className="space-y-3">
+              <CardField
+                label={t("term")}
+                value={card.term}
+                onChange={(term) => onChange({ term })}
+                format={t("format")}
+                image={t("image")}
+                record={t("record")}
+                hint={t("inactive")}
+              />
+              {withExamples ? (
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-mono text-[11px] tracking-wider text-faint uppercase">
+                    {t("termExample")}
+                  </span>
+                  <textarea
+                    value={card.termExample ?? ""}
+                    onChange={(event) => onChange({ termExample: event.target.value })}
+                    placeholder={t("examplePlaceholder")}
+                    rows={2}
+                    className="italic"
+                  />
+                </label>
+              ) : null}
+            </div>
+            <div className="space-y-3">
+              <CardField
+                label={t("definition")}
+                value={card.definition}
+                onChange={(definition) => onChange({ definition })}
+                format={t("format")}
+                image={t("image")}
+                record={t("record")}
+                hint={t("inactive")}
+              />
+              {withExamples ? (
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-mono text-[11px] tracking-wider text-faint uppercase">
+                    {t("definitionExample")}
+                  </span>
+                  <textarea
+                    value={card.definitionExample ?? ""}
+                    onChange={(event) => onChange({ definitionExample: event.target.value })}
+                    placeholder={t("examplePlaceholder")}
+                    rows={2}
+                    className="italic"
+                  />
+                </label>
+              ) : null}
+            </div>
           </div>
         </div>
       )}

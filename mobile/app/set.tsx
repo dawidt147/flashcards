@@ -164,8 +164,18 @@ export default function SetDetailScreen() {
                   </Pressable>
                 </View>
                 <Text style={[styles.termText, { color: colors.ink }]}>{card.term}</Text>
+                {card.termExample ? (
+                  <Text style={[styles.exampleText, { color: colors.muted }]}>
+                    {card.termExample}
+                  </Text>
+                ) : null}
                 <View style={[styles.termDivider, { backgroundColor: colors.line }]} />
                 <Text style={[styles.defText, { color: colors.muted }]}>{card.definition}</Text>
+                {card.definitionExample ? (
+                  <Text style={[styles.exampleText, { color: colors.faint }]}>
+                    {card.definitionExample}
+                  </Text>
+                ) : null}
               </View>
             ))}
           </View>
@@ -257,6 +267,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   termText: { fontSize: 16, fontWeight: "600", lineHeight: 22 },
+  exampleText: { marginTop: 4, fontSize: 13, fontStyle: "italic", lineHeight: 19 },
   termDivider: { height: 1, marginVertical: 10 },
   defText: { fontSize: 15, lineHeight: 21 },
 });

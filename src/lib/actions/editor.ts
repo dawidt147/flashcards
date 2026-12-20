@@ -30,7 +30,12 @@ type EditorSaveInput = {
   termLanguage: Language;
   definitionLanguage: Language;
   folderSlug: string | null;
-  cards: Array<{ term: string; definition: string }>;
+  cards: Array<{
+    term: string;
+    definition: string;
+    termExample?: string;
+    definitionExample?: string;
+  }>;
 };
 
 function editHref(key: number) {
@@ -103,8 +108,10 @@ export async function saveFlashcardSet(input: EditorSaveInput): Promise<EditorSa
   for (const [index, card] of input.cards.entries()) {
     const term = card.term.trim();
     const definition = card.definition.trim();
+    const termExample = card.termExample?.trim() || undefined;
+    const definitionExample = card.definitionExample?.trim() || undefined;
 
-    if (!term && !definition) {
+    if (!term && !definition && !termExample && !definitionExample) {
       continue;
     }
 
@@ -117,6 +124,8 @@ export async function saveFlashcardSet(input: EditorSaveInput): Promise<EditorSa
       kind: "language",
       term,
       definition,
+      ...(termExample ? { termExample } : {}),
+      ...(definitionExample ? { definitionExample } : {}),
       termLanguage: termLanguage.data,
       definitionLanguage: definitionLanguage.data,
       order: cards.length,

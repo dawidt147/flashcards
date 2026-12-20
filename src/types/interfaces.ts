@@ -47,6 +47,8 @@ export interface Flashcard {
   kind?: "language";
   term?: string;
   definition?: string;
+  termExample?: string;
+  definitionExample?: string;
   termLanguage?: Language;
   definitionLanguage?: Language;
   order?: number;

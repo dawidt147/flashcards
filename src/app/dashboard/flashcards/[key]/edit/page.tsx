@@ -67,6 +67,8 @@ export default async function EditSetPage({ params }: EditSetPageProps) {
           id: card.id,
           term: card.term,
           definition: card.definition,
+          termExample: card.termExample,
+          definitionExample: card.definitionExample,
         }))}
       />
     </Suspense>

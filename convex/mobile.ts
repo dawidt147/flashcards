@@ -317,6 +317,8 @@ export const getSetForStudy = query({
         courseId: course._id,
         term: doc.data.term,
         definition: doc.data.definition,
+        termExample: doc.data.termExample,
+        definitionExample: doc.data.definitionExample,
         termLanguage: doc.data.termLanguage,
         definitionLanguage: doc.data.definitionLanguage,
         order: doc.data.order,
@@ -381,6 +383,8 @@ export const getDueQueue = query({
           courseId: course._id,
           term: doc.data.term,
           definition: doc.data.definition,
+          termExample: doc.data.termExample,
+          definitionExample: doc.data.definitionExample,
           termLanguage: doc.data.termLanguage,
           definitionLanguage: doc.data.definitionLanguage,
           dueAt,
@@ -705,6 +709,8 @@ export const saveMobileSet = mutation({
         id: v.optional(v.string()),
         term: v.string(),
         definition: v.string(),
+        termExample: v.optional(v.string()),
+        definitionExample: v.optional(v.string()),
       }),
     ),
   },
@@ -722,6 +728,8 @@ export const saveMobileSet = mutation({
         id: card.id?.trim() || crypto.randomUUID(),
         term: card.term.trim(),
         definition: card.definition.trim(),
+        termExample: card.termExample?.trim() || undefined,
+        definitionExample: card.definitionExample?.trim() || undefined,
       }))
       .filter((card) => card.term.length > 0 && card.definition.length > 0);
 
@@ -775,6 +783,8 @@ export const saveMobileSet = mutation({
           id: card.id,
           term: card.term,
           definition: card.definition,
+          ...(card.termExample ? { termExample: card.termExample } : {}),
+          ...(card.definitionExample ? { definitionExample: card.definitionExample } : {}),
           termLanguage: args.termLanguage,
           definitionLanguage: args.definitionLanguage,
           order: index,
@@ -841,6 +851,38 @@ export const deleteMobileSet = mutation({
       await ctx.db.delete("taxonomyRelationships", link._id);
     }
     await ctx.db.delete("courses", course._id);
+    return true;
+  },
+});
+
+export const deleteMobileFolder = mutation({
+  args: {
+    slug: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const folders = await ctx.db
+      .query("taxonomies")
+      .withIndex("byAuthorIdAndType", (q) =>
+        q.eq("authorId", user._id).eq("type", "folder"),
+      )
+      .collect();
+
+    const folder = folders.find((item) => item.slug === args.slug);
+    if (!folder) {
+      return false;
+    }
+
+    const links = await ctx.db
+      .query("taxonomyRelationships")
+      .withIndex("byTaxonomyId", (q) => q.eq("taxonomyId", folder._id))
+      .collect();
+
+    for (const link of links) {
+      await ctx.db.delete("taxonomyRelationships", link._id);
+    }
+
+    await ctx.db.delete("taxonomies", folder._id);
     return true;
   },
 });

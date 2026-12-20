@@ -28,6 +28,8 @@ export type LanguageCardData = {
   id?: string;
   term: string;
   definition: string;
+  termExample?: string;
+  definitionExample?: string;
   termLanguage: "english" | "polish";
   definitionLanguage: "english" | "polish";
   order?: number;
@@ -73,6 +75,8 @@ export async function createFlashcards(
       id: flashcard.id,
       term: flashcard.term,
       definition: flashcard.definition,
+      ...(flashcard.termExample ? { termExample: flashcard.termExample } : {}),
+      ...(flashcard.definitionExample ? { definitionExample: flashcard.definitionExample } : {}),
       termLanguage: flashcard.termLanguage,
       definitionLanguage: flashcard.definitionLanguage,
       order: flashcard.order,

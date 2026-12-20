@@ -2,6 +2,8 @@ export type StoredCard = {
   id: string;
   term: string;
   definition: string;
+  termExample?: string;
+  definitionExample?: string;
   termLanguage?: string;
   definitionLanguage?: string;
 };
@@ -36,17 +38,31 @@ export function readStoredCards(docs: CardDoc[]): StoredCard[] {
       id: doc._id,
       term: text(doc.data, "term"),
       definition: text(doc.data, "definition"),
+      termExample: text(doc.data, "termExample") || undefined,
+      definitionExample: text(doc.data, "definitionExample") || undefined,
       termLanguage: text(doc.data, "termLanguage") || undefined,
       definitionLanguage: text(doc.data, "definitionLanguage") || undefined,
       order: orderOf(doc.data, index),
       created: doc._creationTime,
     }))
     .sort((left, right) => left.order - right.order || left.created - right.created)
-    .map(({ id, term, definition, termLanguage, definitionLanguage }) => ({
-      id,
-      term,
-      definition,
-      termLanguage,
-      definitionLanguage,
-    }));
+    .map(
+      ({
+        id,
+        term,
+        definition,
+        termExample,
+        definitionExample,
+        termLanguage,
+        definitionLanguage,
+      }) => ({
+        id,
+        term,
+        definition,
+        termExample,
+        definitionExample,
+        termLanguage,
+        definitionLanguage,
+      }),
+    );
 }

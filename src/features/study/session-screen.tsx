@@ -16,6 +16,8 @@ export type StudyCard = {
   courseId?: string;
   term: string;
   definition: string;
+  termExample?: string;
+  definitionExample?: string;
   termLanguage?: Language;
   definitionLanguage?: Language;
 };
@@ -85,6 +87,16 @@ export function SessionScreen({
   const answerSide = promptSide === "term" ? "definition" : "term";
   const prompt = card ? card[promptSide] : "";
   const answer = card ? card[answerSide] : "";
+  const promptExample = card
+    ? promptSide === "term"
+      ? card.termExample
+      : card.definitionExample
+    : undefined;
+  const answerExample = card
+    ? answerSide === "term"
+      ? card.termExample
+      : card.definitionExample
+    : undefined;
   const promptLanguage = card
     ? promptSide === "term"
       ? card.termLanguage
@@ -337,21 +349,45 @@ export function SessionScreen({
               revealed ? sideLanguage(card, answerSide) : promptLanguage,
             )}
           </p>
-          <p className="mt-6 text-3xl font-semibold tracking-tight sm:text-5xl">{revealed ? answer : prompt}</p>
-          {revealed ? <p className="mt-4 text-sm text-muted">{prompt}</p> : null}
-          <button
-            type="button"
-            aria-label={t("speak")}
-            onClick={() =>
-              speakSide(
-                revealed ? answer : prompt,
-                revealed ? sideLanguage(card, answerSide) : promptLanguage,
-              )
-            }
-            className="mt-6 inline-grid h-9 w-9 place-items-center rounded-full border border-line text-muted hover:text-ink"
-          >
-            <Volume2 className="h-4 w-4" />
-          </button>
+          <div className="mt-6 flex items-center justify-center gap-3">
+            <p className="text-3xl font-semibold tracking-tight sm:text-5xl">
+              {revealed ? answer : prompt}
+            </p>
+            <button
+              type="button"
+              aria-label={t("speak")}
+              onClick={() =>
+                speakSide(
+                  revealed ? answer : prompt,
+                  revealed ? sideLanguage(card, answerSide) : promptLanguage,
+                )
+              }
+              className="inline-grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line text-muted hover:text-ink"
+            >
+              <Volume2 className="h-4 w-4" />
+            </button>
+          </div>
+          {(revealed ? answerExample : promptExample) ? (
+            <div className="mt-5 flex items-center justify-center gap-2.5">
+              <p className="max-w-xl text-base italic text-muted sm:text-lg">
+                {revealed ? answerExample : promptExample}
+              </p>
+              <button
+                type="button"
+                aria-label={t("speak")}
+                onClick={() =>
+                  speakSide(
+                    (revealed ? answerExample : promptExample) ?? "",
+                    revealed ? sideLanguage(card, answerSide) : promptLanguage,
+                  )
+                }
+                className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line text-muted hover:text-ink"
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : null}
+          {revealed ? <p className="mt-6 text-sm text-faint">{prompt}</p> : null}
         </article>
 
         <div className="mt-6 flex w-full items-center gap-3">

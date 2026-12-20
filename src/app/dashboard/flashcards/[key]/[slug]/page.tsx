@@ -61,6 +61,8 @@ export default async function SetPage({ params }: SetPageProps) {
         id: card.id,
         term: card.term,
         definition: card.definition,
+        termExample: card.termExample,
+        definitionExample: card.definitionExample,
         termLanguage: languageOf(card.termLanguage),
         definitionLanguage: languageOf(card.definitionLanguage),
       }))}

@@ -291,6 +291,11 @@ export default function PracticeScreen() {
               </Pressable>
             </View>
             <Text style={[styles.promptTerm, { color: colors.ink }]}>{current.term}</Text>
+            {current.termExample ? (
+              <Text style={[styles.promptExample, { color: colors.muted }]}>
+                {current.termExample}
+              </Text>
+            ) : null}
           </View>
 
           {mode === "choice" ? (
@@ -466,6 +471,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   promptTerm: { fontSize: 24, fontWeight: "700", lineHeight: 32 },
+  promptExample: { marginTop: 8, fontSize: 14, fontStyle: "italic", lineHeight: 20 },
   choicesList: { marginTop: 18, gap: 10 },
   choiceButton: {
     borderRadius: 14,

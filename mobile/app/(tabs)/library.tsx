@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useRouter } from "expo-router";
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,7 +11,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Plus } from "lucide-react-native";
+import { Plus, Trash2 } from "lucide-react-native";
 import { api } from "@convex/_generated/api";
 import { useThemeColors } from "@/theme";
 
@@ -20,6 +21,7 @@ export default function LibraryScreen() {
   const colors = useThemeColors();
   const router = useRouter();
   const library = useQuery(api.mobile.getLibrary);
+  const deleteFolder = useMutation(api.mobile.deleteMobileFolder);
   const [tab, setTab] = useState<Tab>("flashcards");
   const [selectedFolder, setSelectedFolder] = useState<string | null>(null);
 
@@ -191,23 +193,55 @@ export default function LibraryScreen() {
               {library.folders.map((folder, index) => {
                 const count = library.sets.filter((set) => set.folderSlugs.includes(folder.slug)).length;
                 return (
-                  <Pressable
+                  <View
                     key={folder.slug}
-                    onPress={() => {
-                      setSelectedFolder(folder.slug);
-                      setTab("flashcards");
-                    }}
-                    style={({ pressed }) => [
-                      styles.listRow,
+                    style={[
+                      styles.folderRow,
                       index > 0 && { borderTopWidth: 1, borderTopColor: colors.line },
-                      { opacity: pressed ? 0.75 : 1 },
                     ]}
                   >
-                    <Text style={[styles.itemTitle, { color: colors.ink }]}>{folder.title}</Text>
-                    <Text style={[styles.meta, { color: colors.faint }]}>
-                      {count} {count === 1 ? "set" : "sets"}
-                    </Text>
-                  </Pressable>
+                    <Pressable
+                      onPress={() => {
+                        setSelectedFolder(folder.slug);
+                        setTab("flashcards");
+                      }}
+                      style={({ pressed }) => [
+                        styles.folderMain,
+                        { opacity: pressed ? 0.75 : 1 },
+                      ]}
+                    >
+                      <Text style={[styles.itemTitle, { color: colors.ink }]}>{folder.title}</Text>
+                      <Text style={[styles.meta, { color: colors.faint }]}>
+                        {count} {count === 1 ? "set" : "sets"}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() =>
+                        Alert.alert(
+                          "Delete folder?",
+                          `Remove “${folder.title}”? Sets inside will stay in your library.`,
+                          [
+                            { text: "Cancel", style: "cancel" },
+                            {
+                              text: "Delete",
+                              style: "destructive",
+                              onPress: async () => {
+                                await deleteFolder({ slug: folder.slug });
+                                if (selectedFolder === folder.slug) {
+                                  setSelectedFolder(null);
+                                }
+                              },
+                            },
+                          ],
+                        )
+                      }
+                      hitSlop={10}
+                      accessibilityLabel="Delete folder"
+                      style={styles.folderDeleteBtn}
+                    >
+                      <Trash2 color={colors.faint} size={17} />
+                    </Pressable>
+                  </View>
                 );
               })}
             </View>
@@ -266,6 +300,9 @@ const styles = StyleSheet.create({
   empty: { marginTop: 28, textAlign: "center", fontSize: 15 },
   listCard: { marginTop: 16, borderRadius: 16, borderWidth: 1, overflow: "hidden" },
   listRow: { padding: 16 },
+  folderRow: { flexDirection: "row", alignItems: "center" },
+  folderMain: { flex: 1, padding: 16 },
+  folderDeleteBtn: { paddingHorizontal: 16, paddingVertical: 14 },
   itemTitle: { fontSize: 16, fontWeight: "600" },
   itemSub: { marginTop: 4, fontSize: 14 },
   meta: { marginTop: 6, fontSize: 12 },

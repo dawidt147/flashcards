@@ -11,6 +11,8 @@ export type SetCard = {
   id: string;
   term: string;
   definition: string;
+  termExample?: string;
+  definitionExample?: string;
   termLanguage?: Language;
   definitionLanguage?: Language;
 };
@@ -73,8 +75,16 @@ export function SetScreen({
 
   async function copyExport() {
     if (cards.length === 0) return;
+    const hasExamples = cards.some(
+      (card) => Boolean(card.termExample?.trim()) || Boolean(card.definitionExample?.trim()),
+    );
+    const clean = (v?: string) => (v ?? "").replace(/\s+/g, " ").trim();
     const tsv = cards
-      .map((card) => `${card.term.replace(/\s+/g, " ").trim()}\t${card.definition.replace(/\s+/g, " ").trim()}`)
+      .map((card) =>
+        hasExamples
+          ? `${clean(card.term)}\t${clean(card.termExample)}\t${clean(card.definition)}\t${clean(card.definitionExample)}`
+          : `${clean(card.term)}\t${clean(card.definition)}`,
+      )
       .join("\n");
     try {
       await navigator.clipboard.writeText(tsv);
@@ -188,8 +198,18 @@ export function SetScreen({
                     id={card.id}
                     className="grid gap-2 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_4.5rem] sm:items-center sm:gap-3"
                   >
-                    <p className="font-medium tracking-tight">{card.term}</p>
-                    <p className="text-sm text-muted">{card.definition}</p>
+                    <div className="min-w-0">
+                      <p className="font-medium tracking-tight">{card.term}</p>
+                      {card.termExample ? (
+                        <p className="mt-1 text-xs italic text-muted">{card.termExample}</p>
+                      ) : null}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm text-muted">{card.definition}</p>
+                      {card.definitionExample ? (
+                        <p className="mt-1 text-xs italic text-faint">{card.definitionExample}</p>
+                      ) : null}
+                    </div>
                     <div className="flex items-center gap-1 sm:justify-end">
                       <button
                         type="button"

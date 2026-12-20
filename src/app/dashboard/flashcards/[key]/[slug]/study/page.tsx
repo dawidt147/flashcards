@@ -41,6 +41,8 @@ export default async function StudyPage({ params }: StudyPageProps) {
         id: card.id,
         term: card.term,
         definition: card.definition,
+        termExample: card.termExample,
+        definitionExample: card.definitionExample,
         termLanguage: languageSchema.safeParse(card.termLanguage).data,
         definitionLanguage: languageSchema.safeParse(card.definitionLanguage).data,
       }))}

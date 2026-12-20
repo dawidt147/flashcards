@@ -7,6 +7,8 @@ export const languageCardData = v.object({
   id: v.optional(v.string()),
   term: v.string(),
   definition: v.string(),
+  termExample: v.optional(v.string()),
+  definitionExample: v.optional(v.string()),
   termLanguage: languageName,
   definitionLanguage: languageName,
   order: v.optional(v.number()),

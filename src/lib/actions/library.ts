@@ -8,7 +8,7 @@ import {
   createTaxonomyRelationship,
   removeTaxonomyRelationshipByCourseAndTaxonomy,
 } from "@/lib/convex/taxonomyRelationships";
-import { getTaxonomiesByAuthorId } from "@/lib/convex/taxonomies";
+import { getTaxonomiesByAuthorId, removeTaxonomy } from "@/lib/convex/taxonomies";
 import { getUserByEmail } from "@/lib/convex/users";
 
 export async function setSetInFolder(
@@ -46,6 +46,35 @@ export async function setSetInFolder(
     await removeTaxonomyRelationshipByCourseAndTaxonomy(course._id, folder._id);
   }
 
+  revalidatePath("/dashboard/library");
+  return { ok: true };
+}
+
+export async function deleteFolder(
+  folderSlug: string,
+): Promise<{ ok: true } | { ok: false }> {
+  const session = await auth();
+  const email = session?.user?.email;
+
+  if (!email) {
+    return { ok: false };
+  }
+
+  const user = await getUserByEmail(email);
+
+  if (!user?._id) {
+    return { ok: false };
+  }
+
+  const folders = await getTaxonomiesByAuthorId(user._id, "folder");
+  const folder = folders.find((item) => item.slug === folderSlug);
+
+  if (!folder || folder.authorId !== user._id) {
+    return { ok: false };
+  }
+
+  await removeTaxonomy(folder._id);
+  revalidatePath("/dashboard");
   revalidatePath("/dashboard/library");
   return { ok: true };
 }

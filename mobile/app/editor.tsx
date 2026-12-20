@@ -31,6 +31,8 @@ type DraftCard = {
   id?: string;
   term: string;
   definition: string;
+  termExample?: string;
+  definitionExample?: string;
 };
 
 type Language = "english" | "polish";
@@ -40,6 +42,8 @@ function makeBlankCard(): DraftCard {
     key: `card-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     term: "",
     definition: "",
+    termExample: "",
+    definitionExample: "",
   };
 }
 
@@ -63,6 +67,7 @@ export default function SetEditorScreen() {
   const [termLanguage, setTermLanguage] = useState<Language>("polish");
   const [definitionLanguage, setDefinitionLanguage] = useState<Language>("english");
   const [folderSlug, setFolderSlug] = useState<string | null>(null);
+  const [withExamples, setWithExamples] = useState(false);
   const [cards, setCards] = useState<DraftCard[]>([makeBlankCard(), makeBlankCard()]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,8 +89,9 @@ export default function SetEditorScreen() {
         cardMode,
         customCardDelimiter: customCard,
         swap: swapImport,
+        withExamples,
       }),
-    [rawImport, termMode, customTerm, cardMode, customCard, swapImport],
+    [rawImport, termMode, customTerm, cardMode, customCard, swapImport, withExamples],
   );
 
   useEffect(() => {
@@ -95,6 +101,10 @@ export default function SetEditorScreen() {
     const first = existingSet.cards[0];
     if (first?.termLanguage) setTermLanguage(first.termLanguage);
     if (first?.definitionLanguage) setDefinitionLanguage(first.definitionLanguage);
+    const hasEx = existingSet.cards.some(
+      (c) => Boolean(c.termExample?.trim()) || Boolean(c.definitionExample?.trim()),
+    );
+    setWithExamples(hasEx);
     setCards(
       existingSet.cards.length > 0
         ? existingSet.cards.map((c) => ({
@@ -102,6 +112,8 @@ export default function SetEditorScreen() {
             id: c.id,
             term: c.term,
             definition: c.definition,
+            termExample: c.termExample ?? "",
+            definitionExample: c.definitionExample ?? "",
           }))
         : [makeBlankCard()],
     );
@@ -121,7 +133,10 @@ export default function SetEditorScreen() {
     );
   }
 
-  function updateCard(key: string, patch: Partial<Pick<DraftCard, "term" | "definition">>) {
+  function updateCard(
+    key: string,
+    patch: Partial<Pick<DraftCard, "term" | "definition" | "termExample" | "definitionExample">>,
+  ) {
     setCards((prev) => prev.map((c) => (c.key === key ? { ...c, ...patch } : c)));
   }
 
@@ -134,12 +149,20 @@ export default function SetEditorScreen() {
 
   function applyImport() {
     if (parsedImport.length === 0) return;
+    const importedHasExamples = parsedImport.some(
+      (item) => Boolean(item.termExample) || Boolean(item.definitionExample),
+    );
     const imported: DraftCard[] = parsedImport.map((item, idx) => ({
       key: `imp-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
       term: item.term,
       definition: item.definition,
+      termExample: item.termExample ?? "",
+      definitionExample: item.definitionExample ?? "",
     }));
 
+    if (importedHasExamples) {
+      setWithExamples(true);
+    }
     setCards((prev) => {
       const nonEmpty = prev.filter((c) => c.term.trim() !== "" || c.definition.trim() !== "");
       return [...nonEmpty, ...imported];
@@ -158,7 +181,17 @@ export default function SetEditorScreen() {
     }
 
     const validCards = cards
-      .map((c) => ({ id: c.id, term: c.term.trim(), definition: c.definition.trim() }))
+      .map((c) => ({
+        id: c.id,
+        term: c.term.trim(),
+        definition: c.definition.trim(),
+        ...(withExamples
+          ? {
+              termExample: c.termExample?.trim() || undefined,
+              definitionExample: c.definitionExample?.trim() || undefined,
+            }
+          : {}),
+      }))
       .filter((c) => c.term.length > 0 && c.definition.length > 0);
 
     if (validCards.length === 0) {
@@ -290,6 +323,39 @@ export default function SetEditorScreen() {
             </View>
           </View>
 
+          {/* Card format */}
+          <Text style={[styles.label, { color: colors.faint, marginTop: 14 }]}>CARD FORMAT</Text>
+          <View style={styles.optionRow}>
+            <Pressable
+              onPress={() => setWithExamples(false)}
+              style={[
+                styles.chip,
+                {
+                  borderColor: !withExamples ? colors.cyan : colors.line,
+                  backgroundColor: !withExamples ? colors.raised : colors.surface,
+                },
+              ]}
+            >
+              <Text style={{ color: !withExamples ? colors.ink : colors.muted, fontSize: 13 }}>
+                Term – Definition
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setWithExamples(true)}
+              style={[
+                styles.chip,
+                {
+                  borderColor: withExamples ? colors.cyan : colors.line,
+                  backgroundColor: withExamples ? colors.raised : colors.surface,
+                },
+              ]}
+            >
+              <Text style={{ color: withExamples ? colors.ink : colors.muted, fontSize: 13 }}>
+                With examples
+              </Text>
+            </Pressable>
+          </View>
+
           {/* Folder picker */}
           {library && library.folders.length > 0 ? (
             <>
@@ -378,6 +444,24 @@ export default function SetEditorScreen() {
                     { backgroundColor: colors.bg, borderColor: colors.line, color: colors.ink },
                   ]}
                 />
+                {withExamples ? (
+                  <TextInput
+                    value={card.termExample ?? ""}
+                    onChangeText={(termExample) => updateCard(card.key, { termExample })}
+                    placeholder="Term example sentence (optional)"
+                    placeholderTextColor={colors.faint}
+                    style={[
+                      styles.cardInput,
+                      {
+                        marginTop: 6,
+                        fontStyle: "italic",
+                        backgroundColor: colors.bg,
+                        borderColor: colors.line,
+                        color: colors.muted,
+                      },
+                    ]}
+                  />
+                ) : null}
                 <TextInput
                   value={card.definition}
                   onChangeText={(definition) => updateCard(card.key, { definition })}
@@ -393,6 +477,26 @@ export default function SetEditorScreen() {
                     },
                   ]}
                 />
+                {withExamples ? (
+                  <TextInput
+                    value={card.definitionExample ?? ""}
+                    onChangeText={(definitionExample) =>
+                      updateCard(card.key, { definitionExample })
+                    }
+                    placeholder="Definition example sentence (optional)"
+                    placeholderTextColor={colors.faint}
+                    style={[
+                      styles.cardInput,
+                      {
+                        marginTop: 6,
+                        fontStyle: "italic",
+                        backgroundColor: colors.bg,
+                        borderColor: colors.line,
+                        color: colors.muted,
+                      },
+                    ]}
+                  />
+                ) : null}
               </View>
             ))}
           </View>
