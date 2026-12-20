@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "convex/react";
 import * as Haptics from "expo-haptics";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,7 +12,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowLeft, CheckCircle2, Eye, EyeOff, Volume2 } from "lucide-react-native";
+import { ArrowLeft, CheckCircle2, Eye, EyeOff, Trash2, Volume2 } from "lucide-react-native";
 import { api } from "@convex/_generated/api";
 import { speakText } from "@/speech";
 import { useThemeColors } from "@/theme";
@@ -27,6 +28,7 @@ export default function NoteReaderScreen() {
   const { slug } = useLocalSearchParams<{ slug?: string }>();
   const note = useQuery(api.mobile.getNoteBySlug, slug ? { slug } : "skip");
   const markRead = useMutation(api.mobile.markNoteRead);
+  const deleteNote = useMutation(api.mobile.deleteMobileNote);
 
   const [showAll, setShowAll] = useState(false);
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
@@ -85,25 +87,51 @@ export default function NoteReaderScreen() {
           {langBadge[note.primaryLanguage]} → {langBadge[note.secondaryLanguage]}
         </Text>
 
-        <Pressable
-          onPress={() => setShowAll((v) => !v)}
-          style={[
-            styles.toggleButton,
-            {
-              borderColor: showAll ? colors.cyan : colors.line,
-              backgroundColor: colors.surface,
-            },
-          ]}
-        >
-          {showAll ? (
-            <EyeOff color={colors.cyan} size={15} />
-          ) : (
-            <Eye color={colors.muted} size={15} />
-          )}
-          <Text style={[styles.toggleText, { color: showAll ? colors.cyan : colors.muted }]}>
-            {showAll ? "Hide all" : "Show all"}
-          </Text>
-        </Pressable>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Pressable
+            onPress={() => setShowAll((v) => !v)}
+            style={[
+              styles.toggleButton,
+              {
+                borderColor: showAll ? colors.cyan : colors.line,
+                backgroundColor: colors.surface,
+              },
+            ]}
+          >
+            {showAll ? (
+              <EyeOff color={colors.cyan} size={15} />
+            ) : (
+              <Eye color={colors.muted} size={15} />
+            )}
+            <Text style={[styles.toggleText, { color: showAll ? colors.cyan : colors.muted }]}>
+              {showAll ? "Hide all" : "Show all"}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() =>
+              Alert.alert(
+                "Delete note?",
+                `Delete “${note.title}”? This cannot be undone.`,
+                [
+                  { text: "Cancel", style: "cancel" },
+                  {
+                    text: "Delete",
+                    style: "destructive",
+                    onPress: async () => {
+                      await deleteNote({ noteId: note.id });
+                      router.back();
+                    },
+                  },
+                ],
+              )
+            }
+            hitSlop={10}
+            accessibilityLabel="Delete note"
+            style={[styles.iconButton, { borderColor: colors.line, backgroundColor: colors.surface }]}
+          >
+            <Trash2 color={colors.rose} size={16} />
+          </Pressable>
+        </View>
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>

@@ -49,6 +49,7 @@ export default async function SetPage({ params }: SetPageProps) {
 
   return (
     <SetScreen
+      courseId={course._id}
       title={course.title}
       description={course.description}
       folderTitle={folder?.title ?? null}

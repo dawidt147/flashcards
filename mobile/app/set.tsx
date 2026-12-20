@@ -1,7 +1,8 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,7 +10,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowLeft, Brain, Pencil, Play, Volume2 } from "lucide-react-native";
+import { ArrowLeft, Brain, Pencil, Play, Trash2, Volume2 } from "lucide-react-native";
 import type { Id } from "@convex/_generated/dataModel";
 import { api } from "@convex/_generated/api";
 import { speakText } from "@/speech";
@@ -28,6 +29,7 @@ export default function SetDetailScreen() {
     api.mobile.getSetForStudy,
     courseId ? { courseId: courseId as Id<"courses"> } : "skip",
   );
+  const deleteSet = useMutation(api.mobile.deleteMobileSet);
 
   if (set === undefined) {
     return (
@@ -71,16 +73,42 @@ export default function SetDetailScreen() {
           {set.cards.length} {set.cards.length === 1 ? "TERM" : "TERMS"}
           {pairLabel ? ` · ${pairLabel}` : ""}
         </Text>
-        <Pressable
-          onPress={() =>
-            router.push({ pathname: "/editor", params: { courseId: set.courseId } })
-          }
-          hitSlop={10}
-          accessibilityLabel="Edit set"
-          style={[styles.iconButton, { borderColor: colors.line, backgroundColor: colors.surface }]}
-        >
-          <Pencil color={colors.ink} size={16} />
-        </Pressable>
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <Pressable
+            onPress={() =>
+              router.push({ pathname: "/editor", params: { courseId: set.courseId } })
+            }
+            hitSlop={10}
+            accessibilityLabel="Edit set"
+            style={[styles.iconButton, { borderColor: colors.line, backgroundColor: colors.surface }]}
+          >
+            <Pencil color={colors.ink} size={16} />
+          </Pressable>
+          <Pressable
+            onPress={() =>
+              Alert.alert(
+                "Delete set?",
+                `Delete “${set.title}”? All cards inside will be permanently removed.`,
+                [
+                  { text: "Cancel", style: "cancel" },
+                  {
+                    text: "Delete",
+                    style: "destructive",
+                    onPress: async () => {
+                      await deleteSet({ courseId: set.courseId });
+                      router.back();
+                    },
+                  },
+                ],
+              )
+            }
+            hitSlop={10}
+            accessibilityLabel="Delete set"
+            style={[styles.iconButton, { borderColor: colors.line, backgroundColor: colors.surface }]}
+          >
+            <Trash2 color={colors.rose} size={16} />
+          </Pressable>
+        </View>
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>

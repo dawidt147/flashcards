@@ -109,3 +109,38 @@ export const getUserCourses = query({
       .collect();
   },
 });
+
+export const deleteCourse = mutation({
+  args: {
+    authorId: v.id("users"),
+    courseId: v.id("courses"),
+  },
+  handler: async (ctx, args) => {
+    const course = await ctx.db.get("courses", args.courseId);
+
+    if (!course || course.authorId !== args.authorId) {
+      return false;
+    }
+
+    const [cards, links] = await Promise.all([
+      ctx.db
+        .query("flashcards")
+        .withIndex("byCourseId", (q) => q.eq("courseId", course._id))
+        .collect(),
+      ctx.db
+        .query("taxonomyRelationships")
+        .withIndex("byCourseId", (q) => q.eq("courseId", course._id))
+        .collect(),
+    ]);
+
+    for (const card of cards) {
+      await ctx.db.delete("flashcards", card._id);
+    }
+    for (const link of links) {
+      await ctx.db.delete("taxonomyRelationships", link._id);
+    }
+
+    await ctx.db.delete("courses", course._id);
+    return true;
+  },
+});

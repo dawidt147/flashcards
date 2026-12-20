@@ -886,3 +886,28 @@ export const deleteMobileFolder = mutation({
     return true;
   },
 });
+
+export const deleteMobileNote = mutation({
+  args: {
+    noteId: v.id("notes"),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const note = await ctx.db.get("notes", args.noteId);
+    if (!note || note.authorId !== user._id) {
+      return false;
+    }
+
+    const paragraphs = await ctx.db
+      .query("noteParagraphs")
+      .withIndex("byNoteId", (q) => q.eq("noteId", note._id))
+      .collect();
+
+    for (const paragraph of paragraphs) {
+      await ctx.db.delete("noteParagraphs", paragraph._id);
+    }
+
+    await ctx.db.delete("notes", note._id);
+    return true;
+  },
+});

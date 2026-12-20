@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { auth } from "@/root/auth";
 import type { Id } from "@/root/convex/_generated/dataModel";
-import { getCourseById } from "@/lib/convex/courses";
+import { deleteCourse, getCourseById } from "@/lib/convex/courses";
 import {
   createTaxonomyRelationship,
   removeTaxonomyRelationshipByCourseAndTaxonomy,
@@ -76,5 +76,33 @@ export async function deleteFolder(
   await removeTaxonomy(folder._id);
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/library");
+  return { ok: true };
+}
+
+export async function deleteSet(
+  courseId: Id<"courses">,
+): Promise<{ ok: true } | { ok: false }> {
+  const session = await auth();
+  const email = session?.user?.email;
+
+  if (!email) {
+    return { ok: false };
+  }
+
+  const user = await getUserByEmail(email);
+
+  if (!user?._id) {
+    return { ok: false };
+  }
+
+  const deleted = await deleteCourse(user._id, courseId);
+
+  if (!deleted) {
+    return { ok: false };
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/library");
+  revalidatePath("/dashboard/progress");
   return { ok: true };
 }

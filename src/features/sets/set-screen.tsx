@@ -1,9 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Check, Copy, Keyboard, Pencil, Play, Search, Volume2 } from "lucide-react";
+import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Check, Copy, Keyboard, Pencil, Play, Search, Trash2, Volume2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { Id } from "@/root/convex/_generated/dataModel";
 import { EmptyState } from "@/components/ui/empty-state";
+import { deleteSet } from "@/lib/actions/library";
 import { speak } from "@/lib/actions/speach";
 import type { Language } from "@/types/interfaces";
 
@@ -22,6 +25,7 @@ function normalize(value: string) {
 }
 
 export function SetScreen({
+  courseId,
   title,
   description,
   folderTitle,
@@ -32,6 +36,7 @@ export function SetScreen({
   editHref,
   cards,
 }: {
+  courseId: Id<"courses">;
   title: string;
   description: string;
   folderTitle: string | null;
@@ -44,8 +49,10 @@ export function SetScreen({
 }) {
   const t = useTranslations("SetPage");
   const languages = useTranslations("Common");
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [copied, setCopied] = useState(false);
+  const [deleting, startDelete] = useTransition();
   const needle = normalize(query.trim());
   const visible = useMemo(
     () =>
@@ -146,6 +153,26 @@ export function SetScreen({
                 {copied ? t("exported") : t("export")}
               </button>
             ) : null}
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={() => {
+                if (!window.confirm(t("confirmDelete", { title }))) {
+                  return;
+                }
+                startDelete(async () => {
+                  const res = await deleteSet(courseId);
+                  if (res.ok) {
+                    router.push("/dashboard/library");
+                    router.refresh();
+                  }
+                });
+              }}
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-3.5 text-sm font-medium text-muted hover:border-rose/40 hover:bg-rose/10 hover:text-rose disabled:opacity-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {deleting ? t("deleting") : t("delete")}
+            </button>
           </div>
         </div>
         <p className="mt-6 border-t border-line pt-4 font-mono text-[11px] text-faint">

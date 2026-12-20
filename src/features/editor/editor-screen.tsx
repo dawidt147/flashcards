@@ -17,7 +17,9 @@ import {
 import { DragDropProvider } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { move } from "@dnd-kit/helpers";
+import type { Id } from "@/root/convex/_generated/dataModel";
 import { saveFlashcardSet, type EditorSaveError } from "@/lib/actions/editor";
+import { deleteSet } from "@/lib/actions/library";
 import { ImportModal } from "@/features/editor/import-modal";
 import type { ParsedImportCard } from "@/lib/import/parse-cards";
 import { Button } from "@/components/ui/button";
@@ -249,6 +251,28 @@ export function EditorScreen(props: EditorScreenProps) {
             )}
           </div>
           <div className="flex flex-wrap gap-2">
+            {props.mode === "edit" && props.courseId ? (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  if (!window.confirm(t("confirmDeleteSet", { title: draft.title || props.title }))) {
+                    return;
+                  }
+                  startTransition(async () => {
+                    const res = await deleteSet(props.courseId as Id<"courses">);
+                    if (res.ok) {
+                      router.push("/dashboard/library");
+                      router.refresh();
+                    }
+                  });
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-sm font-medium text-muted hover:border-rose/40 hover:bg-rose/10 hover:text-rose disabled:opacity-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {t("deleteSet")}
+              </button>
+            ) : null}
             {props.permalink ? (
               <a
                 href={props.permalink}

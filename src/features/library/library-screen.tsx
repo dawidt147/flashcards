@@ -5,7 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { FolderPlus, LayoutGrid, List, Search, Trash2 } from "lucide-react";
-import { deleteFolder, setSetInFolder } from "@/lib/actions/library";
+import { deleteFolder, deleteSet, setSetInFolder } from "@/lib/actions/library";
+import { deleteUserNote } from "@/lib/actions/notes";
 import type { LibraryFolder, LibrarySet } from "@/lib/convex/library";
 import { useModal } from "@/providers/ModalProvider";
 import { Button } from "@/components/ui/button";
@@ -191,7 +192,19 @@ export function LibraryScreen({
         </div>
       </div>
 
-      {tab === "notes" ? <NotesList notes={notes} /> : null}
+      {tab === "notes" ? (
+        <NotesList
+          notes={notes}
+          onDelete={(noteId) => {
+            startTransition(async () => {
+              const res = await deleteUserNote(noteId);
+              if (res.ok) {
+                router.refresh();
+              }
+            });
+          }}
+        />
+      ) : null}
 
       {tab === "tests" ? (
         <div className="mt-6">
@@ -338,6 +351,14 @@ export function LibraryScreen({
                           isLinked={isLinked}
                           onToggle={toggleFolder}
                           onCreateFolder={() => openModal("new-folder")}
+                          onDelete={(courseId) => {
+                            startTransition(async () => {
+                              const res = await deleteSet(courseId);
+                              if (res.ok) {
+                                router.refresh();
+                              }
+                            });
+                          }}
                         />
                       ))}
                     </div>
@@ -481,6 +502,7 @@ function SetCard({
   isLinked,
   onToggle,
   onCreateFolder,
+  onDelete,
 }: {
   set: LibrarySet;
   compact: boolean;
@@ -488,6 +510,7 @@ function SetCard({
   isLinked: (set: LibrarySet, slug: string) => boolean;
   onToggle: (set: LibrarySet, slug: string) => void;
   onCreateFolder: () => void;
+  onDelete: (courseId: LibrarySet["id"]) => void;
 }) {
   const t = useTranslations("LibraryPage");
   const names = folders.filter((folder) => isLinked(set, folder.slug)).map((folder) => folder.title);
@@ -513,18 +536,39 @@ function SetCard({
           {names.length > 0 ? ` · ${names.join(", ")}` : ""}
         </p>
       </a>
-      <FolderAssign
-        set={set}
-        folders={folders}
-        isLinked={isLinked}
-        onToggle={onToggle}
-        onCreateFolder={onCreateFolder}
-      />
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <FolderAssign
+          set={set}
+          folders={folders}
+          isLinked={isLinked}
+          onToggle={onToggle}
+          onCreateFolder={onCreateFolder}
+        />
+        <button
+          type="button"
+          aria-label={t("deleteSet")}
+          title={t("deleteSet")}
+          onClick={() => {
+            if (window.confirm(t("confirmDeleteSet", { title: set.title }))) {
+              onDelete(set.id);
+            }
+          }}
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-faint hover:bg-rose/10 hover:text-rose"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </button>
+      </div>
     </article>
   );
 }
 
-function NotesList({ notes }: { notes: LibraryNote[] }) {
+function NotesList({
+  notes,
+  onDelete,
+}: {
+  notes: LibraryNote[];
+  onDelete: (noteId: string) => void;
+}) {
   const t = useTranslations("LibraryPage");
   const languages = useTranslations("Common");
   const ordered = [...notes].sort((left, right) => left.title.localeCompare(right.title));
@@ -554,20 +598,33 @@ function NotesList({ notes }: { notes: LibraryNote[] }) {
       </div>
       <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
         {ordered.map((note) => (
-            <li key={note.id}>
-              <a href={note.href} className="block px-4 py-3 hover:bg-raised">
-                <p className="font-medium">{note.title}</p>
-                <p className="mt-1 font-mono text-[11px] text-muted">
-                  {languages(`language.${note.primaryLanguage}`)}
-                  {" → "}
-                  {languages(`language.${note.secondaryLanguage}`)}
-                  {" · "}
-                  {t("paragraphs", { count: note.paragraphCount })}
-                  {note.readAt ? ` · ${t("read")}` : ""}
-                </p>
-              </a>
-            </li>
-          ))}
+          <li key={note.id} className="flex items-center">
+            <a href={note.href} className="block min-w-0 flex-1 px-4 py-3 hover:bg-raised">
+              <p className="truncate font-medium">{note.title}</p>
+              <p className="mt-1 font-mono text-[11px] text-muted">
+                {languages(`language.${note.primaryLanguage}`)}
+                {" → "}
+                {languages(`language.${note.secondaryLanguage}`)}
+                {" · "}
+                {t("paragraphs", { count: note.paragraphCount })}
+                {note.readAt ? ` · ${t("read")}` : ""}
+              </p>
+            </a>
+            <button
+              type="button"
+              aria-label={t("deleteNote")}
+              title={t("deleteNote")}
+              onClick={() => {
+                if (window.confirm(t("confirmDeleteNote", { title: note.title }))) {
+                  onDelete(note.id);
+                }
+              }}
+              className="mr-3 grid h-9 w-9 shrink-0 place-items-center rounded-md text-faint hover:bg-rose/10 hover:text-rose"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          </li>
+        ))}
       </ul>
     </div>
   );

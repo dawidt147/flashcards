@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { auth } from "@/root/auth";
 import type { Id } from "@/root/convex/_generated/dataModel";
-import { createNote, saveNote, setNoteRead } from "@/lib/convex/notes";
+import { createNote, deleteNote, saveNote, setNoteRead } from "@/lib/convex/notes";
 import { getUserByEmail } from "@/lib/convex/users";
 import { slugify } from "@/lib/utils/string";
 import { languageSchema } from "@/types/interfaces";
@@ -103,4 +103,25 @@ export async function markNoteRead(noteId: string, read: boolean): Promise<{ ok:
   const saved = await setNoteRead(user._id, noteId as Id<"notes">, read);
   revalidatePath("/dashboard/notes", "layout");
   return { ok: Boolean(saved) };
+}
+
+export async function deleteUserNote(noteId: string): Promise<{ ok: boolean }> {
+  const session = await auth();
+  const email = session?.user?.email ?? "";
+  const user = email ? await getUserByEmail(email) : null;
+
+  if (!user?._id) {
+    return { ok: false };
+  }
+
+  const deleted = await deleteNote(user._id, noteId as Id<"notes">);
+
+  if (!deleted) {
+    return { ok: false };
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/library");
+  revalidatePath("/dashboard/notes", "layout");
+  return { ok: true };
 }

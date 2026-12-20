@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Headphones, Pencil } from "lucide-react";
-import { markNoteRead } from "@/lib/actions/notes";
+import { Headphones, Pencil, Trash2 } from "lucide-react";
+import { deleteUserNote, markNoteRead } from "@/lib/actions/notes";
 import { speak } from "@/lib/actions/speach";
 import { Button } from "@/components/ui/button";
 import type { Language } from "@/types/interfaces";
@@ -34,9 +35,11 @@ export function NoteReader({
 }) {
   const t = useTranslations("NotePage");
   const languages = useTranslations("Common");
+  const router = useRouter();
   const [view, setView] = useState<"both" | "primary" | "secondary">("both");
   const [swapped, setSwapped] = useState(false);
   const [read, setRead] = useState(readAt !== null);
+  const [deleting, startDelete] = useTransition();
   const left: "primary" | "secondary" = swapped ? "secondary" : "primary";
   const right: "primary" | "secondary" = swapped ? "primary" : "secondary";
   const languageOf = (side: "primary" | "secondary") => (side === "primary" ? primaryLanguage : secondaryLanguage);
@@ -104,6 +107,26 @@ export function NoteReader({
             <Pencil className="h-3.5 w-3.5" />
             {t("edit")}
           </a>
+          <button
+            type="button"
+            disabled={deleting}
+            onClick={() => {
+              if (!window.confirm(t("confirmDeleteNote", { title }))) {
+                return;
+              }
+              startDelete(async () => {
+                const res = await deleteUserNote(noteId);
+                if (res.ok) {
+                  router.push("/dashboard/library?tab=notes");
+                  router.refresh();
+                }
+              });
+            }}
+            className="inline-flex h-9 items-center gap-2 rounded-md border border-line px-3 text-sm text-muted hover:border-rose/40 hover:bg-rose/10 hover:text-rose disabled:opacity-50"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            {deleting ? t("deleting") : t("deleteNote")}
+          </button>
         </div>
         <p className="mt-6 font-mono text-[11px] text-faint">
           {languages(`language.${languageOf(left)}`)}

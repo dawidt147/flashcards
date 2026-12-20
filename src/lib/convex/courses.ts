@@ -124,3 +124,15 @@ export async function getUserCourses(
     userId,
   });
 }
+
+export async function deleteCourse(
+  authorId: Id<"users">,
+  courseId: Id<"courses">,
+): Promise<boolean> {
+  const client = getConvexClient();
+
+  return await client.mutation(api.courses.deleteCourse, {
+    authorId,
+    courseId,
+  });
+}

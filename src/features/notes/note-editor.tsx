@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Headphones, Plus, Trash2 } from "lucide-react";
-import { saveUserNote } from "@/lib/actions/notes";
+import { deleteUserNote, saveUserNote } from "@/lib/actions/notes";
 import { speak } from "@/lib/actions/speach";
 import { Button } from "@/components/ui/button";
 import type { Language } from "@/types/interfaces";
@@ -214,7 +214,31 @@ export function NoteEditor({
         {t("addParagraph")}
       </button>
       {error ? <p className="mt-3 text-sm text-rose">{error}</p> : null}
-      <div className="mt-4 flex justify-end">
+      <div className="mt-4 flex items-center justify-between gap-3">
+        {noteId ? (
+          <button
+            type="button"
+            disabled={pending}
+            onClick={async () => {
+              if (!window.confirm(t("confirmDeleteNote", { title: draftTitle || title }))) {
+                return;
+              }
+              setPending(true);
+              const res = await deleteUserNote(noteId);
+              setPending(false);
+              if (res.ok) {
+                router.push("/dashboard/library?tab=notes");
+                router.refresh();
+              }
+            }}
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line px-3 text-sm font-medium text-muted hover:border-rose/40 hover:bg-rose/10 hover:text-rose disabled:opacity-50"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            {t("deleteNote")}
+          </button>
+        ) : (
+          <span />
+        )}
         <Button type="submit" disabled={pending}>
           {pending ? t("saving") : t("save")}
         </Button>

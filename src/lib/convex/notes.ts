@@ -81,3 +81,8 @@ export async function setNoteRead(authorId: Id<"users">, noteId: Id<"notes">, re
   const client = getConvexClient();
   return await client.mutation(api.notes.setNoteRead, { authorId, noteId, read });
 }
+
+export async function deleteNote(authorId: Id<"users">, noteId: Id<"notes">) {
+  const client = getConvexClient();
+  return await client.mutation(api.notes.deleteNote, { authorId, noteId });
+}

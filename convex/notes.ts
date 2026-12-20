@@ -210,3 +210,29 @@ export const setNoteRead = mutation({
     return true;
   },
 });
+
+export const deleteNote = mutation({
+  args: {
+    authorId: v.id("users"),
+    noteId: v.id("notes"),
+  },
+  handler: async (ctx, args) => {
+    const note = await ctx.db.get("notes", args.noteId);
+
+    if (!note || note.authorId !== args.authorId) {
+      return false;
+    }
+
+    const paragraphs = await ctx.db
+      .query("noteParagraphs")
+      .withIndex("byNoteId", (q) => q.eq("noteId", args.noteId))
+      .collect();
+
+    for (const paragraph of paragraphs) {
+      await ctx.db.delete("noteParagraphs", paragraph._id);
+    }
+
+    await ctx.db.delete("notes", args.noteId);
+    return true;
+  },
+});

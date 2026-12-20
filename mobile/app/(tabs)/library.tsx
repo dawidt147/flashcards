@@ -21,6 +21,8 @@ export default function LibraryScreen() {
   const colors = useThemeColors();
   const router = useRouter();
   const library = useQuery(api.mobile.getLibrary);
+  const deleteSet = useMutation(api.mobile.deleteMobileSet);
+  const deleteNote = useMutation(api.mobile.deleteMobileNote);
   const deleteFolder = useMutation(api.mobile.deleteMobileFolder);
   const [tab, setTab] = useState<Tab>("flashcards");
   const [selectedFolder, setSelectedFolder] = useState<string | null>(null);
@@ -128,27 +130,56 @@ export default function LibraryScreen() {
             ) : (
               <View style={[styles.listCard, { backgroundColor: colors.surface, borderColor: colors.line }]}>
                 {visibleSets.map((set, index) => (
-                  <Pressable
+                  <View
                     key={set.id}
-                    onPress={() =>
-                      router.push({ pathname: "/set", params: { courseId: set.id } })
-                    }
-                    style={({ pressed }) => [
-                      styles.listRow,
+                    style={[
+                      styles.folderRow,
                       index > 0 && { borderTopWidth: 1, borderTopColor: colors.line },
-                      { opacity: pressed ? 0.75 : 1 },
                     ]}
                   >
-                    <Text style={[styles.itemTitle, { color: colors.ink }]}>{set.title}</Text>
-                    {set.description ? (
-                      <Text style={[styles.itemSub, { color: colors.muted }]} numberOfLines={2}>
-                        {set.description}
+                    <Pressable
+                      onPress={() =>
+                        router.push({ pathname: "/set", params: { courseId: set.id } })
+                      }
+                      style={({ pressed }) => [
+                        styles.folderMain,
+                        { opacity: pressed ? 0.75 : 1 },
+                      ]}
+                    >
+                      <Text style={[styles.itemTitle, { color: colors.ink }]}>{set.title}</Text>
+                      {set.description ? (
+                        <Text style={[styles.itemSub, { color: colors.muted }]} numberOfLines={2}>
+                          {set.description}
+                        </Text>
+                      ) : null}
+                      <Text style={[styles.meta, { color: colors.faint }]}>
+                        {set.termCount} {set.termCount === 1 ? "term" : "terms"}
                       </Text>
-                    ) : null}
-                    <Text style={[styles.meta, { color: colors.faint }]}>
-                      {set.termCount} {set.termCount === 1 ? "term" : "terms"}
-                    </Text>
-                  </Pressable>
+                    </Pressable>
+                    <Pressable
+                      onPress={() =>
+                        Alert.alert(
+                          "Delete set?",
+                          `Delete “${set.title}”? All cards inside will be permanently removed.`,
+                          [
+                            { text: "Cancel", style: "cancel" },
+                            {
+                              text: "Delete",
+                              style: "destructive",
+                              onPress: async () => {
+                                await deleteSet({ courseId: set.id });
+                              },
+                            },
+                          ],
+                        )
+                      }
+                      hitSlop={10}
+                      accessibilityLabel="Delete set"
+                      style={styles.folderDeleteBtn}
+                    >
+                      <Trash2 color={colors.rose} size={16} />
+                    </Pressable>
+                  </View>
                 ))}
               </View>
             )}
@@ -161,25 +192,54 @@ export default function LibraryScreen() {
           ) : (
             <View style={[styles.listCard, { backgroundColor: colors.surface, borderColor: colors.line }]}>
               {library.notes.map((note, index) => (
-                <Pressable
+                <View
                   key={note.id}
-                  onPress={() =>
-                    router.push({ pathname: "/note", params: { slug: note.slug } })
-                  }
-                  style={({ pressed }) => [
-                    styles.listRow,
+                  style={[
+                    styles.folderRow,
                     index > 0 && { borderTopWidth: 1, borderTopColor: colors.line },
-                    { opacity: pressed ? 0.75 : 1 },
                   ]}
                 >
-                  <Text style={[styles.itemTitle, { color: colors.ink }]}>{note.title}</Text>
-                  <Text style={[styles.meta, { color: colors.faint }]}>
-                    {note.primaryLanguage === "english" ? "English" : "Polish"} →{" "}
-                    {note.secondaryLanguage === "english" ? "English" : "Polish"} ·{" "}
-                    {note.paragraphCount} {note.paragraphCount === 1 ? "paragraph" : "paragraphs"}
-                    {note.readAt ? " · Read" : ""}
-                  </Text>
-                </Pressable>
+                  <Pressable
+                    onPress={() =>
+                      router.push({ pathname: "/note", params: { slug: note.slug } })
+                    }
+                    style={({ pressed }) => [
+                      styles.folderMain,
+                      { opacity: pressed ? 0.75 : 1 },
+                    ]}
+                  >
+                    <Text style={[styles.itemTitle, { color: colors.ink }]}>{note.title}</Text>
+                    <Text style={[styles.meta, { color: colors.faint }]}>
+                      {note.primaryLanguage === "english" ? "English" : "Polish"} →{" "}
+                      {note.secondaryLanguage === "english" ? "English" : "Polish"} ·{" "}
+                      {note.paragraphCount} {note.paragraphCount === 1 ? "paragraph" : "paragraphs"}
+                      {note.readAt ? " · Read" : ""}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() =>
+                      Alert.alert(
+                        "Delete note?",
+                        `Delete “${note.title}”? This cannot be undone.`,
+                        [
+                          { text: "Cancel", style: "cancel" },
+                          {
+                            text: "Delete",
+                            style: "destructive",
+                            onPress: async () => {
+                              await deleteNote({ noteId: note.id });
+                            },
+                          },
+                        ],
+                      )
+                    }
+                    hitSlop={10}
+                    accessibilityLabel="Delete note"
+                    style={styles.folderDeleteBtn}
+                  >
+                    <Trash2 color={colors.rose} size={16} />
+                  </Pressable>
+                </View>
               ))}
             </View>
           )
