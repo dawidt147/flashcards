@@ -31,7 +31,32 @@ type StudyCard = {
   imageUrl?: string;
   imageAlt?: string;
   imageCredit?: string;
+  intervalPreviews?: Record<GradeKey, number>;
 };
+
+const REQUEUE_OFFSET = 3;
+const MAX_REQUEUES_PER_CARD = 2;
+
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+function formatInterval(ms: number): string {
+  if (ms < HOUR) {
+    return `${Math.max(1, Math.round(ms / MINUTE))}m`;
+  }
+  if (ms < DAY) {
+    return `${Math.max(1, Math.round(ms / HOUR))}h`;
+  }
+  const days = Math.round(ms / DAY);
+  if (days < 30) {
+    return `${days}d`;
+  }
+  if (days < 365) {
+    return `${Math.max(1, Math.round(days / 30))}mo`;
+  }
+  return `${Math.max(1, Math.round(days / 365))}y`;
+}
 
 function makeSessionId() {
   return `m-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -55,11 +80,12 @@ export default function SessionScreen() {
   const [title, setTitle] = useState("Review");
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
-  const [grades, setGrades] = useState<Array<{ cardId: string; grade: GradeKey }>>([]);
+  const [grades, setGrades] = useState<Array<{ cardId: string; grade: GradeKey; requeued?: boolean }>>([]);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const startedAt = useRef(Date.now());
   const sessionId = useRef(makeSessionId());
   const savedOnce = useRef(false);
+  const requeueCounts = useRef<Map<string, number>>(new Map());
 
   useEffect(() => {
     if (pinnedCards !== null) return;
@@ -125,7 +151,23 @@ export default function SessionScreen() {
   function onGrade(grade: GradeKey) {
     if (!current) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    setGrades((list) => [...list, { cardId: current.id, grade }]);
+
+    let requeued = false;
+    if (grade === "again" && pinnedCards) {
+      const seen = requeueCounts.current.get(current.id) ?? 0;
+      if (seen < MAX_REQUEUES_PER_CARD) {
+        requeueCounts.current.set(current.id, seen + 1);
+        const insertAt = Math.min(index + 1 + REQUEUE_OFFSET, pinnedCards.length);
+        setPinnedCards([
+          ...pinnedCards.slice(0, insertAt),
+          current,
+          ...pinnedCards.slice(insertAt),
+        ]);
+        requeued = true;
+      }
+    }
+
+    setGrades((list) => [...list, { cardId: current.id, grade, requeued }]);
     setFlipped(false);
     setIndex((i) => i + 1);
   }
@@ -133,7 +175,24 @@ export default function SessionScreen() {
   function onUndo() {
     if (grades.length === 0) return;
     Haptics.selectionAsync().catch(() => {});
-    setGrades((list) => list.slice(0, -1));
+    const last = grades[grades.length - 1];
+    const nextGrades = grades.slice(0, -1);
+
+    if (last?.requeued && pinnedCards) {
+      const prevCount = requeueCounts.current.get(last.cardId) ?? 1;
+      requeueCounts.current.set(last.cardId, Math.max(0, prevCount - 1));
+      const removeIdx = pinnedCards.findIndex(
+        (item, idx) => idx > nextGrades.length && item.id === last.cardId,
+      );
+      if (removeIdx >= 0) {
+        setPinnedCards([
+          ...pinnedCards.slice(0, removeIdx),
+          ...pinnedCards.slice(removeIdx + 1),
+        ]);
+      }
+    }
+
+    setGrades(nextGrades);
     setIndex((i) => Math.max(0, i - 1));
     setFlipped(true);
   }
@@ -310,22 +369,30 @@ export default function SessionScreen() {
       <View style={styles.bottomBar}>
         {flipped ? (
           <View style={styles.gradeGrid}>
-            {gradeButtons.map((btn) => (
-              <Pressable
-                key={btn.key}
-                onPress={() => onGrade(btn.key)}
-                style={({ pressed }) => [
-                  styles.gradeBtn,
-                  {
-                    borderColor: btn.color,
-                    backgroundColor: colors.surface,
-                    opacity: pressed ? 0.75 : 1,
-                  },
-                ]}
-              >
-                <Text style={[styles.gradeText, { color: btn.color }]}>{btn.label}</Text>
-              </Pressable>
-            ))}
+            {gradeButtons.map((btn) => {
+              const previewMs = current?.intervalPreviews?.[btn.key];
+              return (
+                <Pressable
+                  key={btn.key}
+                  onPress={() => onGrade(btn.key)}
+                  style={({ pressed }) => [
+                    styles.gradeBtn,
+                    {
+                      borderColor: btn.color,
+                      backgroundColor: colors.surface,
+                      opacity: pressed ? 0.75 : 1,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.gradeText, { color: btn.color }]}>{btn.label}</Text>
+                  {previewMs !== undefined ? (
+                    <Text style={[styles.gradeInterval, { color: colors.faint }]}>
+                      {formatInterval(previewMs)}
+                    </Text>
+                  ) : null}
+                </Pressable>
+              );
+            })}
           </View>
         ) : (
           <Pressable
@@ -413,13 +480,15 @@ const styles = StyleSheet.create({
   gradeGrid: { flexDirection: "row", gap: 8 },
   gradeBtn: {
     flex: 1,
-    height: 52,
+    height: 58,
     borderRadius: 12,
     borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
+    gap: 2,
   },
   gradeText: { fontSize: 14, fontWeight: "700" },
+  gradeInterval: { fontSize: 11, fontWeight: "500" },
   resultsContainer: { flex: 1, justifyContent: "center", padding: 24 },
   eyebrow: { fontSize: 11, fontWeight: "700", letterSpacing: 1.1 },
   resultsTitle: { marginTop: 8, fontSize: 30, fontWeight: "700" },

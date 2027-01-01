@@ -5,6 +5,7 @@ import * as Haptics from "expo-haptics";
 import {
   ActivityIndicator,
   Alert,
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -16,7 +17,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowLeftRight, Plus, Trash2, Upload, X } from "lucide-react-native";
+import { ArrowLeftRight, ImagePlus, Plus, Search, Trash2, Upload, X } from "lucide-react-native";
 import type { Id } from "@convex/_generated/dataModel";
 import { api } from "@convex/_generated/api";
 import {
@@ -33,7 +34,26 @@ type DraftCard = {
   definition: string;
   termExample?: string;
   definitionExample?: string;
+  imageUrl?: string;
+  imageAlt?: string;
+  imageCredit?: string;
 };
+
+type WikimediaResult = {
+  url: string;
+  thumbUrl: string;
+  title: string;
+  credit: string;
+};
+
+const COVER_PRESETS = [
+  { id: "none", label: "None", colorKey: null },
+  { id: "grid-mint", label: "Mint", colorKey: "mint" },
+  { id: "grid-cyan", label: "Cyan", colorKey: "cyan" },
+  { id: "wave-violet", label: "Violet", colorKey: "violet" },
+  { id: "dots-amber", label: "Amber", colorKey: "amber" },
+  { id: "rings-rose", label: "Rose", colorKey: "rose" },
+] as const;
 
 type Language = "english" | "polish";
 
@@ -67,10 +87,20 @@ export default function SetEditorScreen() {
   const [termLanguage, setTermLanguage] = useState<Language>("polish");
   const [definitionLanguage, setDefinitionLanguage] = useState<Language>("english");
   const [folderSlug, setFolderSlug] = useState<string | null>(null);
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagDraft, setTagDraft] = useState("");
+  const [coverPreset, setCoverPreset] = useState<string>("none");
   const [withExamples, setWithExamples] = useState(false);
   const [cards, setCards] = useState<DraftCard[]>([makeBlankCard(), makeBlankCard()]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Card image modal state
+  const [imageCardKey, setImageCardKey] = useState<string | null>(null);
+  const [imageQuery, setImageQuery] = useState("");
+  const [imageUrlDraft, setImageUrlDraft] = useState("");
+  const [imageResults, setImageResults] = useState<WikimediaResult[]>([]);
+  const [searchingImages, setSearchingImages] = useState(false);
 
   // Bulk import modal state
   const [importOpen, setImportOpen] = useState(false);
@@ -98,6 +128,8 @@ export default function SetEditorScreen() {
     if (!isEdit || initialized || existingSet === undefined || !existingSet) return;
     setTitle(existingSet.title);
     setDescription(existingSet.description ?? "");
+    setTags(existingSet.tags ?? []);
+    setCoverPreset(existingSet.coverPreset ?? "none");
     const first = existingSet.cards[0];
     if (first?.termLanguage) setTermLanguage(first.termLanguage);
     if (first?.definitionLanguage) setDefinitionLanguage(first.definitionLanguage);
@@ -114,6 +146,9 @@ export default function SetEditorScreen() {
             definition: c.definition,
             termExample: c.termExample ?? "",
             definitionExample: c.definitionExample ?? "",
+            imageUrl: c.imageUrl,
+            imageAlt: c.imageAlt,
+            imageCredit: c.imageCredit,
           }))
         : [makeBlankCard()],
     );
@@ -135,9 +170,77 @@ export default function SetEditorScreen() {
 
   function updateCard(
     key: string,
-    patch: Partial<Pick<DraftCard, "term" | "definition" | "termExample" | "definitionExample">>,
+    patch: Partial<
+      Pick<
+        DraftCard,
+        "term" | "definition" | "termExample" | "definitionExample" | "imageUrl" | "imageAlt" | "imageCredit"
+      >
+    >,
   ) {
     setCards((prev) => prev.map((c) => (c.key === key ? { ...c, ...patch } : c)));
+  }
+
+  function addTagFromDraft(raw?: string) {
+    const source = raw ?? tagDraft;
+    const cleaned = source
+      .split(",")
+      .map((part) => part.trim().replace(/^#/, "").toLowerCase())
+      .filter(Boolean);
+    if (cleaned.length === 0) {
+      setTagDraft("");
+      return;
+    }
+    setTags((prev) => [...new Set([...prev, ...cleaned])].slice(0, 10));
+    setTagDraft("");
+  }
+
+  async function searchWikimedia(queryText: string) {
+    const trimmed = queryText.trim();
+    if (!trimmed) {
+      setImageResults([]);
+      return;
+    }
+    setSearchingImages(true);
+    try {
+      const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=640&format=json&origin=*&gsrsearch=${encodeURIComponent(trimmed)}`;
+      const res = await fetch(url);
+      const json = await res.json();
+      const pages = Object.values(json?.query?.pages ?? {}) as Array<{
+        title?: string;
+        imageinfo?: Array<{
+          url?: string;
+          thumburl?: string;
+          extmetadata?: { Artist?: { value?: string } };
+        }>;
+      }>;
+      const items: WikimediaResult[] = [];
+      for (const page of pages) {
+        const info = page.imageinfo?.[0];
+        const imgUrl = info?.thumburl || info?.url;
+        if (!imgUrl) continue;
+        if (/\.(svg|pdf|ogg|ogv|webm|djvu|tif|tiff)$/i.test(info?.url ?? "")) continue;
+        const cleanTitle = (page.title ?? "").replace(/^File:/i, "").replace(/\.[^.]+$/, "");
+        const rawArtist = info?.extmetadata?.Artist?.value ?? "Wikimedia Commons";
+        const credit = rawArtist.replace(/<[^>]*>/g, "").trim().slice(0, 80) || "Wikimedia Commons";
+        items.push({ url: imgUrl, thumbUrl: imgUrl, title: cleanTitle, credit });
+      }
+      setImageResults(items);
+    } catch {
+      setImageResults([]);
+    } finally {
+      setSearchingImages(false);
+    }
+  }
+
+  function openImageModal(card: DraftCard) {
+    setImageCardKey(card.key);
+    setImageUrlDraft(card.imageUrl ?? "");
+    const initial = card.term.trim();
+    setImageQuery(initial);
+    setImageResults([]);
+    if (initial) {
+      void searchWikimedia(initial);
+    }
   }
 
   function removeCard(key: string) {
@@ -191,6 +294,13 @@ export default function SetEditorScreen() {
               definitionExample: c.definitionExample?.trim() || undefined,
             }
           : {}),
+        ...(c.imageUrl?.trim()
+          ? {
+              imageUrl: c.imageUrl.trim(),
+              imageAlt: c.imageAlt?.trim() || c.term.trim(),
+              imageCredit: c.imageCredit?.trim() || undefined,
+            }
+          : {}),
       }))
       .filter((c) => c.term.length > 0 && c.definition.length > 0);
 
@@ -208,6 +318,8 @@ export default function SetEditorScreen() {
         termLanguage,
         definitionLanguage,
         folderSlug,
+        tags,
+        coverPreset,
         cards: validCards,
       });
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -356,6 +468,108 @@ export default function SetEditorScreen() {
             </Pressable>
           </View>
 
+          {/* Tags */}
+          <Text style={[styles.label, { color: colors.faint, marginTop: 14 }]}>TAGS</Text>
+          {tags.length > 0 ? (
+            <View style={[styles.optionRow, { marginBottom: 8 }]}>
+              {tags.map((tag) => (
+                <Pressable
+                  key={tag}
+                  onPress={() => setTags((prev) => prev.filter((item) => item !== tag))}
+                  style={[
+                    styles.chip,
+                    {
+                      borderColor: colors.line,
+                      backgroundColor: colors.raised,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 6,
+                    },
+                  ]}
+                >
+                  <Text style={{ color: colors.ink, fontSize: 12 }}>#{tag}</Text>
+                  <X color={colors.faint} size={12} />
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+          <View style={styles.tagInputRow}>
+            <TextInput
+              value={tagDraft}
+              onChangeText={(value) => {
+                if (value.includes(",")) {
+                  addTagFromDraft(value);
+                } else {
+                  setTagDraft(value);
+                }
+              }}
+              onSubmitEditing={() => addTagFromDraft()}
+              placeholder="Add tag (e.g. b2, verbs)"
+              placeholderTextColor={colors.faint}
+              returnKeyType="done"
+              style={[
+                styles.input,
+                {
+                  flex: 1,
+                  backgroundColor: colors.surface,
+                  borderColor: colors.line,
+                  color: colors.ink,
+                },
+              ]}
+            />
+            <Pressable
+              onPress={() => addTagFromDraft()}
+              style={[
+                styles.tagAddBtn,
+                { backgroundColor: colors.surface, borderColor: colors.line },
+              ]}
+            >
+              <Text style={{ color: colors.cyan, fontSize: 13, fontWeight: "700" }}>Add</Text>
+            </Pressable>
+          </View>
+
+          {/* Cover preset */}
+          <Text style={[styles.label, { color: colors.faint, marginTop: 14 }]}>COVER</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chips}
+          >
+            {COVER_PRESETS.map((preset) => {
+              const active = coverPreset === preset.id;
+              return (
+                <Pressable
+                  key={preset.id}
+                  onPress={() => setCoverPreset(preset.id)}
+                  style={[
+                    styles.chip,
+                    {
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 7,
+                      borderColor: active ? colors.cyan : colors.line,
+                      backgroundColor: active ? colors.raised : colors.surface,
+                    },
+                  ]}
+                >
+                  {preset.colorKey ? (
+                    <View
+                      style={{
+                        width: 10,
+                        height: 10,
+                        borderRadius: 3,
+                        backgroundColor: colors[preset.colorKey],
+                      }}
+                    />
+                  ) : null}
+                  <Text style={{ color: active ? colors.ink : colors.muted, fontSize: 13 }}>
+                    {preset.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
           {/* Folder picker */}
           {library && library.folders.length > 0 ? (
             <>
@@ -430,10 +644,60 @@ export default function SetEditorScreen() {
                   <Text style={[styles.cardNumber, { color: colors.faint }]}>
                     {String(index + 1).padStart(2, "0")}
                   </Text>
-                  <Pressable onPress={() => removeCard(card.key)} hitSlop={10}>
-                    <Trash2 color={colors.faint} size={15} />
-                  </Pressable>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                    <Pressable
+                      onPress={() => openImageModal(card)}
+                      hitSlop={8}
+                      style={[
+                        styles.cardImageBtn,
+                        {
+                          borderColor: card.imageUrl ? colors.cyan : colors.line,
+                          backgroundColor: colors.bg,
+                        },
+                      ]}
+                    >
+                      <ImagePlus
+                        color={card.imageUrl ? colors.cyan : colors.muted}
+                        size={13}
+                      />
+                      <Text
+                        style={{
+                          color: card.imageUrl ? colors.cyan : colors.muted,
+                          fontSize: 11,
+                          fontWeight: "600",
+                        }}
+                      >
+                        {card.imageUrl ? "Change image" : "Image"}
+                      </Text>
+                    </Pressable>
+                    <Pressable onPress={() => removeCard(card.key)} hitSlop={10}>
+                      <Trash2 color={colors.faint} size={15} />
+                    </Pressable>
+                  </View>
                 </View>
+                {card.imageUrl ? (
+                  <View style={styles.cardThumbWrap}>
+                    <Image
+                      source={{ uri: card.imageUrl }}
+                      style={[styles.cardThumb, { backgroundColor: colors.raised }]}
+                      resizeMode="cover"
+                    />
+                    <Pressable
+                      onPress={() =>
+                        updateCard(card.key, {
+                          imageUrl: undefined,
+                          imageAlt: undefined,
+                          imageCredit: undefined,
+                        })
+                      }
+                      hitSlop={8}
+                      style={[styles.cardThumbClear, { backgroundColor: colors.bg }]}
+                      accessibilityLabel="Remove image"
+                    >
+                      <X color={colors.ink} size={13} />
+                    </Pressable>
+                  </View>
+                ) : null}
                 <TextInput
                   value={card.term}
                   onChangeText={(term) => updateCard(card.key, { term })}
@@ -674,6 +938,130 @@ export default function SetEditorScreen() {
           </ScrollView>
         </SafeAreaView>
       </Modal>
+
+      {/* Card Image Modal (Wikimedia Commons + URL) */}
+      <Modal
+        visible={imageCardKey !== null}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setImageCardKey(null)}
+      >
+        <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]} edges={["top", "bottom"]}>
+          <View style={[styles.topBar, { borderBottomColor: colors.line }]}>
+            <Pressable onPress={() => setImageCardKey(null)} hitSlop={10}>
+              <Text style={{ color: colors.muted, fontSize: 15 }}>Cancel</Text>
+            </Pressable>
+            <Text style={[styles.topTitle, { color: colors.ink }]}>Card image</Text>
+            <Pressable
+              onPress={() => {
+                if (imageCardKey && imageUrlDraft.trim()) {
+                  updateCard(imageCardKey, {
+                    imageUrl: imageUrlDraft.trim(),
+                    imageAlt: imageQuery.trim() || undefined,
+                  });
+                }
+                setImageCardKey(null);
+              }}
+              disabled={!imageUrlDraft.trim()}
+              style={{ opacity: imageUrlDraft.trim() ? 1 : 0.4 }}
+            >
+              <Text style={{ color: colors.cyan, fontSize: 15, fontWeight: "700" }}>Use URL</Text>
+            </Pressable>
+          </View>
+
+          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+            <Text style={[styles.label, { color: colors.faint }]}>SEARCH WIKIMEDIA COMMONS</Text>
+            <View style={styles.tagInputRow}>
+              <TextInput
+                value={imageQuery}
+                onChangeText={setImageQuery}
+                onSubmitEditing={() => void searchWikimedia(imageQuery)}
+                placeholder="Search free images..."
+                placeholderTextColor={colors.faint}
+                returnKeyType="search"
+                style={[
+                  styles.input,
+                  {
+                    flex: 1,
+                    backgroundColor: colors.surface,
+                    borderColor: colors.line,
+                    color: colors.ink,
+                  },
+                ]}
+              />
+              <Pressable
+                onPress={() => void searchWikimedia(imageQuery)}
+                style={[
+                  styles.tagAddBtn,
+                  { backgroundColor: colors.surface, borderColor: colors.line },
+                ]}
+              >
+                <Search color={colors.cyan} size={16} />
+              </Pressable>
+            </View>
+
+            <Text style={[styles.label, { color: colors.faint, marginTop: 14 }]}>
+              OR PASTE IMAGE URL
+            </Text>
+            <TextInput
+              value={imageUrlDraft}
+              onChangeText={setImageUrlDraft}
+              placeholder="https://..."
+              placeholderTextColor={colors.faint}
+              autoCapitalize="none"
+              autoCorrect={false}
+              style={[
+                styles.input,
+                { backgroundColor: colors.surface, borderColor: colors.line, color: colors.ink },
+              ]}
+            />
+
+            {searchingImages ? (
+              <View style={{ paddingVertical: 28, alignItems: "center" }}>
+                <ActivityIndicator color={colors.cyan} />
+              </View>
+            ) : imageResults.length > 0 ? (
+              <View style={styles.imageGrid}>
+                {imageResults.map((item) => (
+                  <Pressable
+                    key={item.url}
+                    onPress={() => {
+                      if (imageCardKey) {
+                        updateCard(imageCardKey, {
+                          imageUrl: item.url,
+                          imageAlt: item.title,
+                          imageCredit: item.credit,
+                        });
+                      }
+                      setImageCardKey(null);
+                    }}
+                    style={[
+                      styles.imageResultTile,
+                      { borderColor: colors.line, backgroundColor: colors.surface },
+                    ]}
+                  >
+                    <Image
+                      source={{ uri: item.thumbUrl }}
+                      style={styles.imageResultImg}
+                      resizeMode="cover"
+                    />
+                    <Text
+                      numberOfLines={1}
+                      style={{ color: colors.muted, fontSize: 11, padding: 6 }}
+                    >
+                      {item.title}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : (
+              <Text style={{ color: colors.faint, fontSize: 13, marginTop: 18 }}>
+                Search for a word or paste a direct image URL.
+              </Text>
+            )}
+          </ScrollView>
+        </SafeAreaView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -833,4 +1221,52 @@ const styles = StyleSheet.create({
   },
   previewTerm: { fontSize: 14, fontWeight: "600" },
   previewDef: { fontSize: 13 },
+  tagInputRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  tagAddBtn: {
+    height: 46,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cardImageBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  cardThumbWrap: {
+    position: "relative",
+    marginBottom: 10,
+    borderRadius: 10,
+    overflow: "hidden",
+  },
+  cardThumb: { width: "100%", height: 120, borderRadius: 10 },
+  cardThumbClear: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    width: 24,
+    height: 24,
+    borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  imageGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+    marginTop: 16,
+  },
+  imageResultTile: {
+    width: "48%",
+    borderRadius: 10,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  imageResultImg: { width: "100%", height: 104 },
 });

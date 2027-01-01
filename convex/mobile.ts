@@ -2,6 +2,7 @@ import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/s
 import type { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
 import { getNextKey } from "./counters";
+import { previewFsrsIntervals } from "./fsrs";
 import { upsertCardState } from "./reviews";
 import {
   computeDueCardIds,
@@ -239,7 +240,7 @@ export const getSetForStudy = query({
       return null;
     }
 
-    const [docs, reviews] = await Promise.all([
+    const [docs, reviews, cardStates] = await Promise.all([
       ctx.db
         .query("flashcards")
         .withIndex("byCourseId", (q) => q.eq("courseId", course._id))
@@ -248,9 +249,17 @@ export const getSetForStudy = query({
         .query("reviews")
         .withIndex("byUserId", (q) => q.eq("userId", user._id))
         .collect(),
+      ctx.db
+        .query("cardStates")
+        .withIndex("byUserIdAndCourseId", (q) =>
+          q.eq("userId", user._id).eq("courseId", course._id),
+        )
+        .collect(),
     ]);
 
-    const dueByCard = computeDueCardIds(reviews, Date.now());
+    const now = Date.now();
+    const dueByCard = computeDueCardIds(reviews, now);
+    const stateByCardId = new Map(cardStates.map((state) => [state.cardId, state]));
 
     const stripHtml = (value: string) =>
       value
@@ -262,20 +271,24 @@ export const getSetForStudy = query({
         .trim();
 
     const cards = sortCards(
-      docs.map((doc) => ({
-        id: doc.data.id ?? doc._id,
-        courseId: course._id,
-        term: stripHtml(doc.data.term),
-        definition: stripHtml(doc.data.definition),
-        termExample: doc.data.termExample,
-        definitionExample: doc.data.definitionExample,
-        termLanguage: doc.data.termLanguage,
-        definitionLanguage: doc.data.definitionLanguage,
-        imageUrl: doc.data.imageUrl,
-        imageAlt: doc.data.imageAlt,
-        imageCredit: doc.data.imageCredit,
-        order: doc.data.order,
-      })),
+      docs.map((doc) => {
+        const id = doc.data.id ?? doc._id;
+        return {
+          id,
+          courseId: course._id,
+          term: stripHtml(doc.data.term),
+          definition: stripHtml(doc.data.definition),
+          termExample: doc.data.termExample,
+          definitionExample: doc.data.definitionExample,
+          termLanguage: doc.data.termLanguage,
+          definitionLanguage: doc.data.definitionLanguage,
+          imageUrl: doc.data.imageUrl,
+          imageAlt: doc.data.imageAlt,
+          imageCredit: doc.data.imageCredit,
+          intervalPreviews: previewFsrsIntervals(stateByCardId.get(id) ?? null, now),
+          order: doc.data.order,
+        };
+      }),
     );
 
     const dueCount = cards.filter((card) => dueByCard.has(card.id)).length;
@@ -302,7 +315,8 @@ export const getDueQueue = query({
       .withIndex("byUserId", (q) => q.eq("userId", user._id))
       .collect();
 
-    const dueByCard = computeDueCardIds(reviews, Date.now());
+    const now = Date.now();
+    const dueByCard = computeDueCardIds(reviews, now);
     if (dueByCard.size === 0) {
       return { cards: [] };
     }
@@ -315,6 +329,15 @@ export const getDueQueue = query({
       ),
     ];
 
+    const stripHtml = (value: string) =>
+      value
+        .replace(/<br\s*\/?>/gi, " ")
+        .replace(/<\/(p|div|li|h3)>/gi, " ")
+        .replace(/<[^>]*>/g, "")
+        .replace(/&nbsp;/gi, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
     const cards = [];
 
     for (const courseId of courseIds) {
@@ -323,10 +346,19 @@ export const getDueQueue = query({
         continue;
       }
 
-      const docs = await ctx.db
-        .query("flashcards")
-        .withIndex("byCourseId", (q) => q.eq("courseId", course._id))
-        .collect();
+      const [docs, cardStates] = await Promise.all([
+        ctx.db
+          .query("flashcards")
+          .withIndex("byCourseId", (q) => q.eq("courseId", course._id))
+          .collect(),
+        ctx.db
+          .query("cardStates")
+          .withIndex("byUserIdAndCourseId", (q) =>
+            q.eq("userId", user._id).eq("courseId", course._id),
+          )
+          .collect(),
+      ]);
+      const stateByCardId = new Map(cardStates.map((state) => [state.cardId, state]));
 
       for (const doc of docs) {
         const id = doc.data.id ?? doc._id;
@@ -337,12 +369,16 @@ export const getDueQueue = query({
         cards.push({
           id,
           courseId: course._id,
-          term: doc.data.term,
-          definition: doc.data.definition,
+          term: stripHtml(doc.data.term),
+          definition: stripHtml(doc.data.definition),
           termExample: doc.data.termExample,
           definitionExample: doc.data.definitionExample,
           termLanguage: doc.data.termLanguage,
           definitionLanguage: doc.data.definitionLanguage,
+          imageUrl: doc.data.imageUrl,
+          imageAlt: doc.data.imageAlt,
+          imageCredit: doc.data.imageCredit,
+          intervalPreviews: previewFsrsIntervals(stateByCardId.get(id) ?? null, now),
           dueAt,
         });
       }
@@ -525,6 +561,8 @@ export const saveMobileSet = mutation({
     termLanguage: mobileLanguageValidator,
     definitionLanguage: mobileLanguageValidator,
     folderSlug: v.optional(v.union(v.string(), v.null())),
+    tags: v.optional(v.array(v.string())),
+    coverPreset: v.optional(v.string()),
     cards: v.array(
       v.object({
         id: v.optional(v.string()),
@@ -532,6 +570,9 @@ export const saveMobileSet = mutation({
         definition: v.string(),
         termExample: v.optional(v.string()),
         definitionExample: v.optional(v.string()),
+        imageUrl: v.optional(v.string()),
+        imageAlt: v.optional(v.string()),
+        imageCredit: v.optional(v.string()),
       }),
     ),
   },
@@ -544,6 +585,23 @@ export const saveMobileSet = mutation({
       throw new Error("Title is required.");
     }
 
+    const cleanTags = args.tags
+      ? [
+          ...new Set(
+            args.tags
+              .map((tag) => tag.trim().replace(/^#/, "").toLowerCase())
+              .filter(Boolean),
+          ),
+        ].slice(0, 10)
+      : undefined;
+
+    const cleanCoverPreset =
+      args.coverPreset !== undefined
+        ? args.coverPreset.trim() && args.coverPreset !== "none"
+          ? args.coverPreset.trim()
+          : undefined
+        : undefined;
+
     const cleanCards = args.cards
       .map((card) => ({
         id: card.id?.trim() || crypto.randomUUID(),
@@ -551,6 +609,9 @@ export const saveMobileSet = mutation({
         definition: card.definition.trim(),
         termExample: card.termExample?.trim() || undefined,
         definitionExample: card.definitionExample?.trim() || undefined,
+        imageUrl: card.imageUrl?.trim() || undefined,
+        imageAlt: card.imageAlt?.trim() || undefined,
+        imageCredit: card.imageCredit?.trim() || undefined,
       }))
       .filter((card) => card.term.length > 0 && card.definition.length > 0);
 
@@ -573,6 +634,8 @@ export const saveMobileSet = mutation({
         description,
         slug,
         permalink: `/dashboard/flashcards/${existing.key}/${slug}`,
+        ...(cleanTags !== undefined ? { tags: cleanTags } : {}),
+        ...(args.coverPreset !== undefined ? { coverPreset: cleanCoverPreset } : {}),
       });
 
       const oldCards = await ctx.db
@@ -593,6 +656,8 @@ export const saveMobileSet = mutation({
         visibility: "private",
         title,
         description,
+        ...(cleanTags && cleanTags.length > 0 ? { tags: cleanTags } : {}),
+        ...(cleanCoverPreset ? { coverPreset: cleanCoverPreset } : {}),
       });
     }
 
@@ -606,6 +671,9 @@ export const saveMobileSet = mutation({
           definition: card.definition,
           ...(card.termExample ? { termExample: card.termExample } : {}),
           ...(card.definitionExample ? { definitionExample: card.definitionExample } : {}),
+          ...(card.imageUrl ? { imageUrl: card.imageUrl } : {}),
+          ...(card.imageAlt ? { imageAlt: card.imageAlt } : {}),
+          ...(card.imageCredit ? { imageCredit: card.imageCredit } : {}),
           termLanguage: args.termLanguage,
           definitionLanguage: args.definitionLanguage,
           order: index,
