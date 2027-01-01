@@ -5,6 +5,7 @@ import * as Haptics from "expo-haptics";
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Platform,
   Pressable,
   ScrollView,
@@ -13,7 +14,16 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowLeft, CheckCircle2, Eye, EyeOff, Pencil, Trash2, Volume2 } from "lucide-react-native";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Folder,
+  Pencil,
+  Trash2,
+  Volume2,
+} from "lucide-react-native";
 import { api } from "@convex/_generated/api";
 import { speakText } from "@/speech";
 import { useThemeColors } from "@/theme";
@@ -176,21 +186,17 @@ export default function NoteReaderScreen() {
           </Pressable>
           <Pressable
             onPress={() =>
-              Alert.alert(
-                "Delete note?",
-                `Delete “${note.title}”? This cannot be undone.`,
-                [
-                  { text: "Cancel", style: "cancel" },
-                  {
-                    text: "Delete",
-                    style: "destructive",
-                    onPress: async () => {
-                      await deleteNote({ noteId: note.id });
-                      router.back();
-                    },
+              Alert.alert("Delete note?", `Delete “${note.title}”? This cannot be undone.`, [
+                { text: "Cancel", style: "cancel" },
+                {
+                  text: "Delete",
+                  style: "destructive",
+                  onPress: async () => {
+                    await deleteNote({ noteId: note.id });
+                    router.back();
                   },
-                ],
-              )
+                },
+              ])
             }
             hitSlop={10}
             accessibilityLabel="Delete note"
@@ -208,13 +214,163 @@ export default function NoteReaderScreen() {
           <Text style={[styles.subtitle, { color: colors.muted }]}>{note.titleSecondary}</Text>
         ) : null}
 
+        {note.folderSlug || (note.tags && note.tags.length > 0) ? (
+          <View style={styles.metaChips}>
+            {note.folderSlug ? (
+              <View
+                style={[
+                  styles.metaBadge,
+                  { backgroundColor: colors.surface, borderColor: colors.line },
+                ]}
+              >
+                <Folder color={colors.cyan} size={12} />
+                <Text style={[styles.metaBadgeText, { color: colors.muted }]}>
+                  {note.folderSlug}
+                </Text>
+              </View>
+            ) : null}
+            {(note.tags ?? []).map((tag) => (
+              <View
+                key={tag}
+                style={[
+                  styles.metaBadge,
+                  { backgroundColor: colors.raised, borderColor: colors.line },
+                ]}
+              >
+                <Text style={[styles.metaBadgeText, { color: colors.muted }]}>#{tag}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
         <Text style={[styles.hint, { color: colors.faint }]}>
-          Tap any paragraph to reveal its translation.
+          Tap any translatable block to reveal its translation.
         </Text>
 
         <View style={styles.paragraphs}>
           {note.paragraphs.map((paragraph, index) => {
+            const blockType = paragraph.type ?? "paragraph";
             const revealed = showAll || Boolean(revealedIds[paragraph.id]);
+
+            if (blockType === "code") {
+              const langLabel = (paragraph.language || "code").toUpperCase();
+              return (
+                <View
+                  key={paragraph.id}
+                  style={[
+                    styles.codeCard,
+                    { backgroundColor: "#0b1020", borderColor: colors.line },
+                  ]}
+                >
+                  <View style={[styles.codeCardHeader, { borderBottomColor: colors.line }]}>
+                    <Text style={[styles.codeLangLabel, { color: colors.cyan }]}>{langLabel}</Text>
+                    <Text style={[styles.sharedTag, { color: colors.faint }]}>SHARED CODE</Text>
+                  </View>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.codeScrollContent}
+                  >
+                    <Text style={[styles.codeText, { color: "#e5edf8" }]}>
+                      {paragraph.primary.replace(/^```[a-z]*\n?/i, "").replace(/\n?```$/, "")}
+                    </Text>
+                  </ScrollView>
+                </View>
+              );
+            }
+
+            if (blockType === "image") {
+              return (
+                <View
+                  key={paragraph.id}
+                  style={[
+                    styles.imageCard,
+                    { backgroundColor: colors.surface, borderColor: colors.line },
+                  ]}
+                >
+                  {paragraph.imageUrl ? (
+                    <Image
+                      source={{ uri: paragraph.imageUrl }}
+                      style={styles.noteImage}
+                      resizeMode="contain"
+                    />
+                  ) : null}
+                  {paragraph.primary || paragraph.imageCredit ? (
+                    <View style={[styles.imageCaptionBox, { borderTopColor: colors.line }]}>
+                      {paragraph.primary ? (
+                        <Text style={[styles.imageCaption, { color: colors.muted }]}>
+                          {paragraph.primary}
+                        </Text>
+                      ) : null}
+                      {paragraph.imageCredit ? (
+                        <Text style={[styles.imageCredit, { color: colors.faint }]}>
+                          {paragraph.imageCredit}
+                        </Text>
+                      ) : null}
+                    </View>
+                  ) : null}
+                </View>
+              );
+            }
+
+            if (blockType === "heading") {
+              return (
+                <Pressable
+                  key={paragraph.id}
+                  onPress={() => toggleParagraph(paragraph.id)}
+                  style={({ pressed }) => [
+                    styles.headingCard,
+                    {
+                      borderBottomColor: revealed ? colors.cyan : colors.line,
+                      opacity: pressed ? 0.85 : 1,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.headingPrimary, { color: colors.ink }]}>
+                    {paragraph.primary}
+                  </Text>
+                  {revealed && paragraph.secondary ? (
+                    <Text style={[styles.headingSecondary, { color: colors.muted }]}>
+                      {paragraph.secondary}
+                    </Text>
+                  ) : null}
+                </Pressable>
+              );
+            }
+
+            if (blockType === "quote") {
+              return (
+                <Pressable
+                  key={paragraph.id}
+                  onPress={() => toggleParagraph(paragraph.id)}
+                  style={({ pressed }) => [
+                    styles.quoteCard,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.line,
+                      borderLeftColor: colors.cyan,
+                      opacity: pressed ? 0.92 : 1,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.quotePrimary, { color: colors.ink }]}>
+                    “{paragraph.primary}”
+                  </Text>
+                  {revealed ? (
+                    <View style={[styles.translationBox, { borderTopColor: colors.line }]}>
+                      <Text style={[styles.quoteSecondary, { color: colors.muted }]}>
+                        {paragraph.secondary || "—"}
+                      </Text>
+                    </View>
+                  ) : (
+                    <Text style={[styles.tapToReveal, { color: colors.faint }]}>
+                      Tap to reveal translation
+                    </Text>
+                  )}
+                </Pressable>
+              );
+            }
+
             return (
               <Pressable
                 key={paragraph.id}
@@ -280,10 +436,7 @@ export default function NoteReaderScreen() {
             },
           ]}
         >
-          <CheckCircle2
-            color={note.readAt ? colors.mint : colors.onaccent}
-            size={18}
-          />
+          <CheckCircle2 color={note.readAt ? colors.mint : colors.onaccent} size={18} />
           <Text
             style={[
               styles.readButtonText,
@@ -334,8 +487,73 @@ const styles = StyleSheet.create({
   eyebrow: { fontSize: 11, fontWeight: "600", letterSpacing: 1 },
   title: { marginTop: 6, fontSize: 28, fontWeight: "700", letterSpacing: -0.5 },
   subtitle: { marginTop: 6, fontSize: 16 },
+  metaChips: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    marginTop: 12,
+  },
+  metaBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  metaBadgeText: { fontSize: 11, fontWeight: "600" },
   hint: { marginTop: 14, fontSize: 12 },
   paragraphs: { marginTop: 16, gap: 12 },
+  headingCard: {
+    paddingTop: 8,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+  },
+  headingPrimary: { fontSize: 20, fontWeight: "700", letterSpacing: -0.3 },
+  headingSecondary: { marginTop: 4, fontSize: 15, fontWeight: "500" },
+  quoteCard: {
+    borderRadius: 14,
+    borderWidth: 1,
+    borderLeftWidth: 3,
+    padding: 16,
+  },
+  quotePrimary: { fontSize: 16, lineHeight: 24, fontStyle: "italic" },
+  quoteSecondary: { fontSize: 14, lineHeight: 21, fontStyle: "italic" },
+  codeCard: {
+    borderRadius: 14,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  codeCardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+  },
+  codeLangLabel: { fontSize: 11, fontWeight: "700", letterSpacing: 0.8 },
+  sharedTag: { fontSize: 10, fontWeight: "600", letterSpacing: 0.8 },
+  codeScrollContent: { padding: 14 },
+  imageCard: {
+    borderRadius: 14,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  noteImage: {
+    width: "100%",
+    height: 220,
+    backgroundColor: "#0b1020",
+  },
+  imageCaptionBox: {
+    borderTopWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 2,
+  },
+  imageCaption: { fontSize: 13 },
+  imageCredit: { fontSize: 11 },
   paragraphCard: {
     borderRadius: 16,
     borderWidth: 1,

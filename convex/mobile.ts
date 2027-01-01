@@ -484,6 +484,14 @@ export const getNoteBySlug = query({
 
     paragraphs.sort((a, b) => a.order - b.order);
 
+    let folderSlug: string | null = null;
+    if (note.folderId) {
+      const folder = await ctx.db.get("taxonomies", note.folderId);
+      if (folder && folder.authorId === user._id) {
+        folderSlug = folder.slug;
+      }
+    }
+
     return {
       id: note._id,
       slug: note.slug,
@@ -491,12 +499,19 @@ export const getNoteBySlug = query({
       titleSecondary: note.titleSecondary,
       primaryLanguage: note.primaryLanguage,
       secondaryLanguage: note.secondaryLanguage,
+      folderSlug,
+      tags: note.tags ?? [],
       readAt: note.readAt ?? null,
       paragraphs: paragraphs.map((p) => ({
         id: p._id,
         order: p.order,
+        type: p.type ?? ("paragraph" as const),
         primary: p.primary,
         secondary: p.secondary,
+        language: p.language,
+        imageUrl: p.imageUrl,
+        imageStorageId: p.imageStorageId,
+        imageCredit: p.imageCredit,
       })),
     };
   },
@@ -1022,10 +1037,25 @@ export const saveMobileNote = mutation({
     titleSecondary: v.string(),
     primaryLanguage: v.union(v.literal("english"), v.literal("polish")),
     secondaryLanguage: v.union(v.literal("english"), v.literal("polish")),
+    folderSlug: v.optional(v.union(v.string(), v.null())),
+    tags: v.optional(v.array(v.string())),
     paragraphs: v.array(
       v.object({
+        type: v.optional(
+          v.union(
+            v.literal("heading"),
+            v.literal("paragraph"),
+            v.literal("quote"),
+            v.literal("code"),
+            v.literal("image"),
+          ),
+        ),
         primary: v.string(),
         secondary: v.string(),
+        language: v.optional(v.string()),
+        imageUrl: v.optional(v.string()),
+        imageStorageId: v.optional(v.id("_storage")),
+        imageCredit: v.optional(v.string()),
       }),
     ),
   },
@@ -1036,9 +1066,52 @@ export const saveMobileNote = mutation({
       throw new Error("A title and two different languages are required.");
     }
 
+    let resolvedFolderId: Id<"taxonomies"> | undefined = undefined;
+    if (args.folderSlug !== undefined) {
+      if (args.folderSlug === null || !args.folderSlug.trim()) {
+        resolvedFolderId = undefined;
+      } else {
+        const folders = await ctx.db
+          .query("taxonomies")
+          .withIndex("byAuthorIdAndType", (q) =>
+            q.eq("authorId", user._id).eq("type", "folder"),
+          )
+          .collect();
+        const folder = folders.find((f) => f.slug === args.folderSlug!.trim());
+        resolvedFolderId = folder?._id;
+      }
+    }
+
+    const cleanedTags = args.tags
+      ? Array.from(
+          new Set(
+            args.tags
+              .map((tag) => tag.trim().replace(/^#/, "").replace(/\s+/g, "-").toLowerCase().slice(0, 32))
+              .filter(Boolean),
+          ),
+        ).slice(0, 10)
+      : undefined;
+
     const cleanedParagraphs = args.paragraphs
-      .map((p) => ({ primary: p.primary.trim(), secondary: p.secondary.trim() }))
-      .filter((p) => p.primary.length > 0 || p.secondary.length > 0);
+      .map((p) => {
+        const type = p.type ?? "paragraph";
+        const primary = type === "code" ? p.primary.replace(/\s+$/, "") : p.primary.trim();
+        const secondary = type === "code" ? "" : p.secondary.trim();
+        const language = p.language?.trim() || undefined;
+        const imageUrl = p.imageUrl?.trim() || undefined;
+        const imageStorageId = p.imageStorageId;
+        const imageCredit = p.imageCredit?.trim() || undefined;
+        return {
+          type,
+          primary,
+          secondary,
+          ...(language ? { language } : {}),
+          ...(imageUrl ? { imageUrl } : {}),
+          ...(imageStorageId ? { imageStorageId } : {}),
+          ...(imageCredit ? { imageCredit } : {}),
+        };
+      })
+      .filter((p) => p.primary.length > 0 || p.secondary.length > 0 || Boolean(p.imageUrl));
 
     if (args.noteId) {
       const existing = await ctx.db.get("notes", args.noteId);
@@ -1051,6 +1124,8 @@ export const saveMobileNote = mutation({
         titleSecondary: args.titleSecondary.trim(),
         primaryLanguage: args.primaryLanguage,
         secondaryLanguage: args.secondaryLanguage,
+        ...(args.folderSlug !== undefined ? { folderId: resolvedFolderId } : {}),
+        ...(cleanedTags !== undefined ? { tags: cleanedTags } : {}),
         updatedAt: Date.now(),
       });
 
@@ -1066,8 +1141,13 @@ export const saveMobileNote = mutation({
         await ctx.db.insert("noteParagraphs", {
           noteId: args.noteId,
           order,
+          type: p.type,
           primary: p.primary,
           secondary: p.secondary,
+          ...(p.language ? { language: p.language } : {}),
+          ...(p.imageUrl ? { imageUrl: p.imageUrl } : {}),
+          ...(p.imageStorageId ? { imageStorageId: p.imageStorageId } : {}),
+          ...(p.imageCredit ? { imageCredit: p.imageCredit } : {}),
         });
       }
 
@@ -1097,6 +1177,8 @@ export const saveMobileNote = mutation({
       titleSecondary: args.titleSecondary.trim(),
       primaryLanguage: args.primaryLanguage,
       secondaryLanguage: args.secondaryLanguage,
+      ...(resolvedFolderId ? { folderId: resolvedFolderId } : {}),
+      ...(cleanedTags && cleanedTags.length > 0 ? { tags: cleanedTags } : {}),
       updatedAt: Date.now(),
     });
 
@@ -1104,8 +1186,13 @@ export const saveMobileNote = mutation({
       await ctx.db.insert("noteParagraphs", {
         noteId,
         order,
+        type: p.type,
         primary: p.primary,
         secondary: p.secondary,
+        ...(p.language ? { language: p.language } : {}),
+        ...(p.imageUrl ? { imageUrl: p.imageUrl } : {}),
+        ...(p.imageStorageId ? { imageStorageId: p.imageStorageId } : {}),
+        ...(p.imageCredit ? { imageCredit: p.imageCredit } : {}),
       });
     }
 
