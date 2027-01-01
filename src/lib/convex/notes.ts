@@ -16,6 +16,7 @@ export type NoteSummary = {
   primaryLanguage: NoteLanguage;
   secondaryLanguage: NoteLanguage;
   paragraphCount: number;
+  folderSlug?: string | null;
   updatedAt: number;
   readAt: number | null;
   href: string;

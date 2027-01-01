@@ -40,11 +40,13 @@ export default defineSchema({
     titleSecondary: v.string(),
     primaryLanguage: v.union(v.literal("english"), v.literal("polish")),
     secondaryLanguage: v.union(v.literal("english"), v.literal("polish")),
+    folderId: v.optional(v.id("taxonomies")),
     updatedAt: v.number(),
     readAt: v.optional(v.number()),
   })
     .index("byAuthorId", ["authorId"])
-    .index("byAuthorIdAndSlug", ["authorId", "slug"]),
+    .index("byAuthorIdAndSlug", ["authorId", "slug"])
+    .index("byAuthorIdAndFolderId", ["authorId", "folderId"]),
 
   noteParagraphs: defineTable({
     noteId: v.id("notes"),

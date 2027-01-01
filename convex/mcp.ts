@@ -38,6 +38,7 @@ const noteResult = v.object({
   titleSecondary: v.string(),
   primaryLanguage: languageName,
   secondaryLanguage: languageName,
+  folderSlug: v.union(v.string(), v.null()),
   paragraphs: v.array(
     v.object({
       primary: v.string(),
@@ -111,6 +112,7 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
             slug: v.string(),
             title: v.string(),
             paragraphCount: v.number(),
+            folderSlug: v.union(v.string(), v.null()),
           }),
         ),
       }),
@@ -392,12 +394,13 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
     }),
     create_note: tool({
       description:
-        "Create a bilingual note (lesson text). Each paragraph has primary and secondary language fields. At most 80 paragraphs.",
+        "Create a bilingual note (lesson text), optionally filed in a folder via folderSlug. Each paragraph has primary and secondary language fields. At most 80 paragraphs.",
       args: {
         title: v.string(),
         titleSecondary: v.optional(v.string()),
         primaryLanguage: v.optional(languageName),
         secondaryLanguage: v.optional(languageName),
+        folderSlug: v.optional(v.union(v.string(), v.null())),
         paragraphs: v.array(
           v.object({
             primary: v.string(),
@@ -418,13 +421,14 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
     }),
     update_note: tool({
       description:
-        "Edit or polish a bilingual note. Call get_note first. Omit paragraphs to keep the current paragraphs.",
+        "Edit or polish a bilingual note, or file/unfile it via folderSlug (pass null to unfile). Call get_note first. Omit paragraphs to keep the current paragraphs.",
       args: {
         noteId: v.string(),
         title: v.optional(v.string()),
         titleSecondary: v.optional(v.string()),
         primaryLanguage: v.optional(languageName),
         secondaryLanguage: v.optional(languageName),
+        folderSlug: v.optional(v.union(v.string(), v.null())),
         paragraphs: v.optional(
           v.array(
             v.object({

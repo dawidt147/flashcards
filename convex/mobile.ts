@@ -207,6 +207,7 @@ export const getLibrary = query({
         primaryLanguage: note.primaryLanguage,
         secondaryLanguage: note.secondaryLanguage,
         paragraphCount: paragraphs.length,
+        folderSlug: note.folderId ? (folderSlugById.get(note.folderId) ?? null) : null,
         readAt: note.readAt ?? null,
       });
     }

@@ -36,11 +36,20 @@ export const listNotesByAuthor = query({
   args: { authorId: v.id("users") },
   handler: async (ctx, args) => {
     await requireServerOrUser(ctx, args.authorId);
-    const notes = await ctx.db
-      .query("notes")
-      .withIndex("byAuthorId", (q) => q.eq("authorId", args.authorId))
-      .collect();
+    const [notes, folders] = await Promise.all([
+      ctx.db
+        .query("notes")
+        .withIndex("byAuthorId", (q) => q.eq("authorId", args.authorId))
+        .collect(),
+      ctx.db
+        .query("taxonomies")
+        .withIndex("byAuthorIdAndType", (q) =>
+          q.eq("authorId", args.authorId).eq("type", "folder"),
+        )
+        .collect(),
+    ]);
 
+    const folderSlugById = new Map(folders.map((folder) => [folder._id, folder.slug]));
     const summaries = [];
 
     for (const note of notes) {
@@ -56,6 +65,7 @@ export const listNotesByAuthor = query({
         primaryLanguage: note.primaryLanguage,
         secondaryLanguage: note.secondaryLanguage,
         paragraphCount: paragraphs.length,
+        folderSlug: note.folderId ? (folderSlugById.get(note.folderId) ?? null) : null,
         updatedAt: note.updatedAt,
         readAt: note.readAt ?? null,
       });

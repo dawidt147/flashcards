@@ -29,6 +29,7 @@ type LibraryNote = {
   primaryLanguage: "english" | "polish";
   secondaryLanguage: "english" | "polish";
   paragraphCount: number;
+  folderSlug?: string | null;
   readAt: number | null;
 };
 type SortKey = "recent" | "name";
@@ -228,6 +229,18 @@ export function LibraryScreen({
       {tab === "notes" ? (
         <NotesList
           notes={notes}
+          folders={folders}
+          folderSlug={folderSlug}
+          onSelectFolder={(slug) => {
+            const next = new URLSearchParams(params.toString());
+            if (slug) {
+              next.set("folder", slug);
+            } else {
+              next.delete("folder");
+            }
+            next.set("tab", "notes");
+            router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+          }}
           onDelete={(noteId) => {
             startTransition(async () => {
               const res = await deleteUserNote(noteId);
@@ -692,16 +705,27 @@ function SetCard({
 
 function NotesList({
   notes,
+  folders,
+  folderSlug,
+  onSelectFolder,
   onDelete,
 }: {
   notes: LibraryNote[];
+  folders: LibraryFolder[];
+  folderSlug: string | null;
+  onSelectFolder: (slug: string | null) => void;
   onDelete: (noteId: string) => void;
 }) {
   const t = useTranslations("LibraryPage");
   const languages = useTranslations("Common");
-  const ordered = [...notes].sort((left, right) => left.title.localeCompare(right.title));
+  const folderBySlug = new Map(folders.map((folder) => [folder.slug, folder]));
+  const allowedSlugs = folderSlug ? descendantSlugs(folders, folderSlug) : null;
+  const filtered = allowedSlugs
+    ? notes.filter((note) => Boolean(note.folderSlug && allowedSlugs.has(note.folderSlug)))
+    : notes;
+  const ordered = [...filtered].sort((left, right) => left.title.localeCompare(right.title));
 
-  if (ordered.length === 0) {
+  if (notes.length === 0) {
     return (
       <div className="mt-6">
         <EmptyState
@@ -719,41 +743,97 @@ function NotesList({
 
   return (
     <div className="mt-5">
-      <div className="mb-3 flex justify-end">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        {folders.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onSelectFolder(null)}
+              className={cn(
+                "rounded-full border px-3 py-1 text-xs font-medium transition",
+                !folderSlug
+                  ? "border-ink bg-ink text-bg"
+                  : "border-line bg-surface text-muted hover:text-ink",
+              )}
+            >
+              {t("all")}
+            </button>
+            {folders.map((folder, index) => {
+              const active = folder.slug === folderSlug;
+              const tone = toneFor(index, folder.color);
+              return (
+                <button
+                  key={folder.slug}
+                  type="button"
+                  onClick={() => onSelectFolder(folder.slug)}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition",
+                    active ? tone.chip : "border-line bg-surface text-muted hover:text-ink",
+                  )}
+                >
+                  <span className={cn("h-2 w-2 rounded-sm", tone.dot)} />
+                  {folder.title}
+                </button>
+              );
+            })}
+          </div>
+        ) : <div />}
         <Link href="/dashboard/notes/new" className="text-sm text-cyan">
           {t("newNote")}
         </Link>
       </div>
-      <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
-        {ordered.map((note) => (
-          <li key={note.id} className="flex items-center">
-            <a href={note.href} className="block min-w-0 flex-1 px-4 py-3 hover:bg-raised">
-              <p className="truncate font-medium">{note.title}</p>
-              <p className="mt-1 font-mono text-[11px] text-muted">
-                {languages(`language.${note.primaryLanguage}`)}
-                {" → "}
-                {languages(`language.${note.secondaryLanguage}`)}
-                {" · "}
-                {t("paragraphs", { count: note.paragraphCount })}
-                {note.readAt ? ` · ${t("read")}` : ""}
-              </p>
-            </a>
-            <button
-              type="button"
-              aria-label={t("deleteNote")}
-              title={t("deleteNote")}
-              onClick={() => {
-                if (window.confirm(t("confirmDeleteNote", { title: note.title }))) {
-                  onDelete(note.id);
-                }
-              }}
-              className="mr-3 grid h-9 w-9 shrink-0 place-items-center rounded-md text-faint hover:bg-rose/10 hover:text-rose"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          </li>
-        ))}
-      </ul>
+      {ordered.length === 0 ? (
+        <div className="mt-6">
+          <EmptyState
+            title={t("emptyNotesTitle")}
+            body={t("emptyNotesBody")}
+            action={
+              <button
+                type="button"
+                onClick={() => onSelectFolder(null)}
+                className="inline-flex h-9 items-center rounded-md bg-cyan px-3 text-sm font-medium text-onaccent"
+              >
+                {t("all")}
+              </button>
+            }
+          />
+        </div>
+      ) : (
+        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+          {ordered.map((note) => {
+            const folder = note.folderSlug ? folderBySlug.get(note.folderSlug) : null;
+            return (
+              <li key={note.id} className="flex items-center">
+                <a href={note.href} className="block min-w-0 flex-1 px-4 py-3 hover:bg-raised">
+                  <p className="truncate font-medium">{note.title}</p>
+                  <p className="mt-1 font-mono text-[11px] text-muted">
+                    {languages(`language.${note.primaryLanguage}`)}
+                    {" → "}
+                    {languages(`language.${note.secondaryLanguage}`)}
+                    {" · "}
+                    {t("paragraphs", { count: note.paragraphCount })}
+                    {folder ? ` · ${folder.title}` : ""}
+                    {note.readAt ? ` · ${t("read")}` : ""}
+                  </p>
+                </a>
+                <button
+                  type="button"
+                  aria-label={t("deleteNote")}
+                  title={t("deleteNote")}
+                  onClick={() => {
+                    if (window.confirm(t("confirmDeleteNote", { title: note.title }))) {
+                      onDelete(note.id);
+                    }
+                  }}
+                  className="mr-3 grid h-9 w-9 shrink-0 place-items-center rounded-md text-faint hover:bg-rose/10 hover:text-rose"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

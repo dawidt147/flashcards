@@ -355,6 +355,9 @@ export default function LibraryScreen() {
                       {note.primaryLanguage === "english" ? "English" : "Polish"} →{" "}
                       {note.secondaryLanguage === "english" ? "English" : "Polish"} ·{" "}
                       {note.paragraphCount} {note.paragraphCount === 1 ? "paragraph" : "paragraphs"}
+                      {note.folderSlug
+                        ? ` · ${library.folders.find((f) => f.slug === note.folderSlug)?.title ?? note.folderSlug}`
+                        : ""}
                       {note.readAt ? " · Read" : ""}
                     </Text>
                   </Pressable>

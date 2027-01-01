@@ -472,6 +472,7 @@ export const listLibrary = internalQuery({
         slug: v.string(),
         title: v.string(),
         paragraphCount: v.number(),
+        folderSlug: v.union(v.string(), v.null()),
       }),
     ),
   }),
@@ -508,6 +509,7 @@ export const listLibrary = internalQuery({
       });
     }
 
+    const folderSlugById = new Map(folders.map((folder) => [folder._id, folder.slug]));
     const noteSummaries = [];
     for (const note of notes) {
       const paragraphs = await ctx.db
@@ -519,10 +521,10 @@ export const listLibrary = internalQuery({
         slug: note.slug,
         title: note.title,
         paragraphCount: paragraphs.length,
+        folderSlug: note.folderId ? (folderSlugById.get(note.folderId) ?? null) : null,
       });
     }
 
-    const folderSlugById = new Map(folders.map((folder) => [folder._id, folder.slug]));
     return {
       folders: folders.map((folder) => ({
         id: folder._id,
@@ -632,6 +634,7 @@ export const getNote = internalQuery({
     titleSecondary: v.string(),
     primaryLanguage: languageName,
     secondaryLanguage: languageName,
+    folderSlug: v.union(v.string(), v.null()),
     paragraphs: v.array(paragraphInput),
   }),
   handler: async (ctx, args) => {
@@ -642,6 +645,7 @@ export const getNote = internalQuery({
       .withIndex("byNoteId", (q) => q.eq("noteId", note._id))
       .take(MAX_PARAGRAPHS);
     paragraphs.sort((left, right) => left.order - right.order);
+    const folder = note.folderId ? await ctx.db.get("taxonomies", note.folderId) : null;
 
     return {
       id: note._id,
@@ -650,6 +654,7 @@ export const getNote = internalQuery({
       titleSecondary: note.titleSecondary,
       primaryLanguage: note.primaryLanguage,
       secondaryLanguage: note.secondaryLanguage,
+      folderSlug: folder?.slug ?? null,
       paragraphs: paragraphs.map((paragraph) => ({
         primary: paragraph.primary,
         secondary: paragraph.secondary,
@@ -1245,6 +1250,7 @@ export const createNote = internalMutation({
     titleSecondary: v.optional(v.string()),
     primaryLanguage: v.optional(languageName),
     secondaryLanguage: v.optional(languageName),
+    folderSlug: v.optional(v.union(v.string(), v.null())),
     paragraphs: v.array(paragraphInput),
   },
   returns: v.object({
@@ -1254,6 +1260,7 @@ export const createNote = internalMutation({
     titleSecondary: v.string(),
     primaryLanguage: languageName,
     secondaryLanguage: languageName,
+    folderSlug: v.union(v.string(), v.null()),
     paragraphs: v.array(paragraphInput),
   }),
   handler: async (ctx, args) => {
@@ -1268,6 +1275,19 @@ export const createNote = internalMutation({
     const secondaryLanguage = args.secondaryLanguage ?? defaults.termLanguage;
     if (primaryLanguage === secondaryLanguage) {
       throw new ConvexError("Choose two different languages for the note.");
+    }
+
+    let folderId: Id<"taxonomies"> | undefined;
+    let resolvedFolderSlug: string | null = null;
+    if (args.folderSlug) {
+      const folder = await folderBySlug(ctx, args.user.userId, args.folderSlug);
+      if (!folder) {
+        throw new ConvexError(
+          `No folder with slug "${args.folderSlug}". Call list_library to see folders.`,
+        );
+      }
+      folderId = folder._id;
+      resolvedFolderSlug = folder.slug;
     }
 
     const paragraphs = args.paragraphs
@@ -1287,6 +1307,7 @@ export const createNote = internalMutation({
       titleSecondary,
       primaryLanguage,
       secondaryLanguage,
+      ...(folderId ? { folderId } : {}),
       updatedAt: Date.now(),
     });
 
@@ -1306,6 +1327,7 @@ export const createNote = internalMutation({
       titleSecondary,
       primaryLanguage,
       secondaryLanguage,
+      folderSlug: resolvedFolderSlug,
       paragraphs,
     };
   },
@@ -1319,6 +1341,7 @@ export const updateNote = internalMutation({
     titleSecondary: v.optional(v.string()),
     primaryLanguage: v.optional(languageName),
     secondaryLanguage: v.optional(languageName),
+    folderSlug: v.optional(v.union(v.string(), v.null())),
     paragraphs: v.optional(v.array(paragraphInput)),
   },
   returns: v.object({
@@ -1328,6 +1351,7 @@ export const updateNote = internalMutation({
     titleSecondary: v.string(),
     primaryLanguage: languageName,
     secondaryLanguage: languageName,
+    folderSlug: v.union(v.string(), v.null()),
     paragraphs: v.array(paragraphInput),
   }),
   handler: async (ctx, args) => {
@@ -1343,12 +1367,28 @@ export const updateNote = internalMutation({
       throw new ConvexError("Choose two different languages for the note.");
     }
 
+    let nextFolderId = note.folderId;
+    if (args.folderSlug !== undefined) {
+      if (args.folderSlug === null || args.folderSlug.trim() === "") {
+        nextFolderId = undefined;
+      } else {
+        const folder = await folderBySlug(ctx, args.user.userId, args.folderSlug);
+        if (!folder) {
+          throw new ConvexError(
+            `No folder with slug "${args.folderSlug}". Call list_library to see folders.`,
+          );
+        }
+        nextFolderId = folder._id;
+      }
+    }
+
     await ctx.db.patch("notes", note._id, {
       title,
       titleSecondary:
         args.titleSecondary !== undefined ? args.titleSecondary.trim() : note.titleSecondary,
       primaryLanguage,
       secondaryLanguage,
+      folderId: nextFolderId,
       updatedAt: Date.now(),
     });
 
@@ -1393,6 +1433,9 @@ export const updateNote = internalMutation({
     if (!updated) {
       throw new ConvexError("No note with that id. Call list_library or search_library to find note ids.");
     }
+    const updatedFolder = updated.folderId
+      ? await ctx.db.get("taxonomies", updated.folderId)
+      : null;
 
     return {
       id: updated._id,
@@ -1401,6 +1444,7 @@ export const updateNote = internalMutation({
       titleSecondary: updated.titleSecondary,
       primaryLanguage: updated.primaryLanguage,
       secondaryLanguage: updated.secondaryLanguage,
+      folderSlug: updatedFolder?.slug ?? null,
       paragraphs,
     };
   },
