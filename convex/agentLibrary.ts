@@ -1173,9 +1173,6 @@ export const createSet = internalMutation({
     const defaults = await defaultLanguages(ctx, args.user.userId);
     const termLanguage = args.termLanguage ?? defaults.termLanguage;
     const definitionLanguage = args.definitionLanguage ?? defaults.definitionLanguage;
-    if (termLanguage === definitionLanguage) {
-      throw new ConvexError("Choose two different languages for the set.");
-    }
 
     const slug = slugifyTitle(title);
     const key = await getNextKey(ctx, "courses");
@@ -1263,9 +1260,6 @@ export const updateSet = internalMutation({
       args.definitionLanguage ??
       existingCards[0]?.definitionLanguage ??
       (await defaultLanguages(ctx, args.user.userId)).definitionLanguage;
-    if (termLanguage === definitionLanguage) {
-      throw new ConvexError("Choose two different languages for the set.");
-    }
 
     const slug = slugifyTitle(title);
     const tags = cleanTagsInput(args.tags);

@@ -361,7 +361,7 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
     }),
     create_set: tool({
       description:
-        "Create a flashcard set with cards. Optionally file it in a folder by slug, add tags (up to 10), and choose a coverPreset (grid-mint, grid-cyan, wave-violet, dots-amber, rings-rose). Languages default to the user's learning pair.",
+        "Create a flashcard set with cards. Optionally file it in a folder by slug, add tags (up to 10), and choose a coverPreset (grid-mint, grid-cyan, wave-violet, dots-amber, rings-rose). Languages default to the user's learning pair; same-language pairs (e.g. english/english) are allowed for technical Q&A sets.",
       args: {
         title: v.string(),
         description: v.optional(v.string()),
@@ -385,7 +385,7 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
     }),
     update_set: tool({
       description:
-        "Edit or polish a flashcard set (title, description, folderSlug, tags, coverPreset, cards). Call get_set first. When sending cards, include each existing card's id so review history is preserved. Omit cards to keep the current cards.",
+        "Edit or polish a flashcard set (title, description, termLanguage, definitionLanguage, folderSlug, tags, coverPreset, cards). Same-language pairs (e.g. english/english) are allowed. Call get_set first. When sending cards, include each existing card's id so review history is preserved. Omit cards to keep the current cards.",
       args: {
         setId: v.string(),
         title: v.optional(v.string()),
