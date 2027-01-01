@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "convex/react";
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -191,6 +192,19 @@ export default function SetDetailScreen() {
                     <Volume2 color={colors.cyan} size={15} />
                   </Pressable>
                 </View>
+                {card.imageUrl ? (
+                  <Image
+                    source={{ uri: card.imageUrl }}
+                    style={{
+                      width: "100%",
+                      height: 150,
+                      borderRadius: 10,
+                      marginBottom: 10,
+                      backgroundColor: colors.raised,
+                    }}
+                    resizeMode="cover"
+                  />
+                ) : null}
                 <Text style={[styles.termText, { color: colors.ink }]}>{card.term}</Text>
                 {card.termExample ? (
                   <Text style={[styles.exampleText, { color: colors.muted }]}>

@@ -53,6 +53,9 @@ export default async function StudyPage({ params }: StudyPageProps) {
         definitionExample: card.definitionExample,
         termLanguage: languageSchema.safeParse(card.termLanguage).data,
         definitionLanguage: languageSchema.safeParse(card.definitionLanguage).data,
+        imageUrl: card.imageUrl,
+        imageAlt: card.imageAlt,
+        imageCredit: card.imageCredit,
         fsrsState: statesByCard.get(card.id) ?? null,
       }))}
     />

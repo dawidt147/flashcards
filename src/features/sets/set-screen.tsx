@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import type { Id } from "@/root/convex/_generated/dataModel";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CardDetailsDrawer, type DrawerCardItem } from "@/components/modals/card-details-drawer";
+import { SetCoverArt } from "@/features/editor/cover-picker";
 import { deleteSet } from "@/lib/actions/library";
 import { speak } from "@/lib/actions/speach";
 import { sanitizeRichText, stripRichText } from "@/lib/richtext/sanitize";
@@ -33,6 +34,9 @@ export function SetScreen({
   courseId,
   title,
   description,
+  tags = [],
+  coverPreset,
+  coverImageUrl,
   folderTitle,
   termLanguage,
   definitionLanguage,
@@ -44,6 +48,9 @@ export function SetScreen({
   courseId: Id<"courses">;
   title: string;
   description: string;
+  tags?: string[];
+  coverPreset?: string;
+  coverImageUrl?: string;
   folderTitle: string | null;
   termLanguage?: Language;
   definitionLanguage?: Language;
@@ -110,7 +117,13 @@ export function SetScreen({
 
   return (
     <div>
-      <section className="rounded-xl border border-line bg-surface p-6 sm:p-7">
+      <section className="overflow-hidden rounded-xl border border-line bg-surface">
+        {coverPreset || coverImageUrl ? (
+          <div className="h-28 border-b border-line sm:h-36">
+            <SetCoverArt preset={coverPreset ?? "grid"} imageUrl={coverImageUrl} />
+          </div>
+        ) : null}
+        <div className="p-6 sm:p-7">
         <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
           {folderTitle ? (
             <span className="inline-flex items-center gap-1.5 rounded border border-mint/30 bg-mint/10 px-2 py-0.5 text-mint">
@@ -119,11 +132,24 @@ export function SetScreen({
             </span>
           ) : null}
           {pair ? <span className="rounded border border-line px-2 py-0.5 text-muted">{pair}</span> : null}
+          {tags.map((tag) => (
+            <span
+              key={tag}
+              className="rounded-full bg-raised px-2 py-0.5 font-mono text-[10px] text-faint"
+            >
+              #{tag}
+            </span>
+          ))}
         </div>
         <div className="mt-4 flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
           <div className="min-w-0 max-w-2xl">
             <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-            {description ? <p className="mt-2 text-[15px] leading-relaxed text-muted">{description}</p> : null}
+            {stripRichText(description) ? (
+              <div
+                className="rte mt-2 text-[15px] leading-relaxed text-muted [&_b]:text-ink [&_code]:rounded [&_code]:bg-raised [&_code]:px-1.5 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-cyan [&_strong]:text-ink [&_ul]:list-disc [&_ul]:pl-5"
+                dangerouslySetInnerHTML={{ __html: sanitizeRichText(description) }}
+              />
+            ) : null}
           </div>
           <div className="flex flex-wrap gap-2">
             <a
@@ -184,6 +210,7 @@ export function SetScreen({
         <p className="mt-6 border-t border-line pt-4 font-mono text-[11px] text-faint">
           <span className="text-muted">{cards.length}</span> {t("items")}
         </p>
+        </div>
       </section>
 
       {cards.length === 0 ? (

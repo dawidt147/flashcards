@@ -52,6 +52,9 @@ export default async function SetPage({ params }: SetPageProps) {
       courseId={course._id}
       title={course.title}
       description={course.description}
+      tags={course.tags ?? []}
+      coverPreset={course.coverPreset}
+      coverImageUrl={course.coverImageUrl}
       folderTitle={folder?.title ?? null}
       termLanguage={languageOf(first?.termLanguage)}
       definitionLanguage={languageOf(first?.definitionLanguage)}

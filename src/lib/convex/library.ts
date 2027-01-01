@@ -14,6 +14,9 @@ export type LibrarySet = {
   id: Id<"courses">;
   title: string;
   description: string;
+  tags?: string[];
+  coverPreset?: string;
+  coverImageUrl?: string;
   termCount: number;
   creationTime: number;
   href: string;

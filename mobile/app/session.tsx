@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "convex/react";
 import * as Haptics from "expo-haptics";
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -27,6 +28,9 @@ type StudyCard = {
   definitionExample?: string;
   termLanguage?: "english" | "polish";
   definitionLanguage?: "english" | "polish";
+  imageUrl?: string;
+  imageAlt?: string;
+  imageCredit?: string;
 };
 
 function makeSessionId() {
@@ -250,6 +254,19 @@ export default function SessionScreen() {
           </View>
 
           <View style={styles.cardBody}>
+            {!flipped && current?.imageUrl ? (
+              <Image
+                source={{ uri: current.imageUrl }}
+                style={{
+                  width: "100%",
+                  height: 160,
+                  borderRadius: 12,
+                  marginBottom: 14,
+                  backgroundColor: colors.raised,
+                }}
+                resizeMode="cover"
+              />
+            ) : null}
             <View style={styles.inlineAudioRow}>
               <Text style={[styles.cardText, { color: colors.ink }]}>{activeText}</Text>
               <Pressable

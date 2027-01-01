@@ -16,6 +16,8 @@ import type { LibraryFolder, LibrarySet } from "@/lib/convex/library";
 import { useModal } from "@/providers/ModalProvider";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { SetCoverArt } from "@/features/editor/cover-picker";
+import { stripRichText } from "@/lib/richtext/sanitize";
 import { cn } from "@/lib/ui/cn";
 
 type LibraryTab = "flashcards" | "notes" | "tests" | "folders";
@@ -605,21 +607,41 @@ function SetCard({
   const t = useTranslations("LibraryPage");
   const names = folders.filter((folder) => isLinked(set, folder.slug)).map((folder) => folder.title);
 
+  const plainDescription = stripRichText(set.description);
+  const tags = set.tags ?? [];
+
   return (
     <article
       className={cn(
         "bg-surface",
         compact
           ? "px-4 py-3 lg:bg-transparent"
-          : "rounded-none border-0 p-4 max-lg:px-4 lg:flex lg:min-h-[168px] lg:flex-col lg:rounded-xl lg:border lg:border-line lg:p-5",
+          : "overflow-hidden rounded-none border-0 p-4 max-lg:px-4 lg:flex lg:min-h-[168px] lg:flex-col lg:rounded-xl lg:border lg:border-line lg:p-5",
       )}
     >
       <a href={set.href} className={cn("block min-w-0", !compact && "lg:flex lg:flex-1 lg:flex-col")}>
+        {!compact && (set.coverPreset || set.coverImageUrl) ? (
+          <div className="mb-3 hidden h-20 overflow-hidden rounded-lg border border-line lg:block">
+            <SetCoverArt preset={set.coverPreset ?? "grid"} imageUrl={set.coverImageUrl} />
+          </div>
+        ) : null}
         <h3 className="truncate text-[16px] font-medium tracking-tight">{set.title}</h3>
-        {set.description ? (
+        {plainDescription ? (
           <p className={cn("mt-1 text-sm text-muted", compact ? "truncate" : "line-clamp-2")}>
-            {set.description}
+            {plainDescription}
           </p>
+        ) : null}
+        {tags.length > 0 ? (
+          <div className="mt-2 flex flex-wrap gap-1">
+            {tags.slice(0, 3).map((tag) => (
+              <span
+                key={tag}
+                className="rounded-full bg-raised px-2 py-0.5 font-mono text-[10px] text-faint"
+              >
+                #{tag}
+              </span>
+            ))}
+          </div>
         ) : null}
         <p className={cn("font-mono text-[11px] text-faint", compact ? "mt-1" : "mt-3 lg:mt-auto lg:pt-4")}>
           {t("terms", { count: set.termCount })}

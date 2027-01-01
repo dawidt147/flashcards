@@ -14,6 +14,7 @@ import {
 import { ThemeToggle } from "@/components/shell/theme";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { sanitizeRichText, stripRichText } from "@/lib/richtext/sanitize";
 import { cn } from "@/lib/ui/cn";
 import type { Language } from "@/types/interfaces";
 
@@ -26,6 +27,9 @@ export type StudyCard = {
   definitionExample?: string;
   termLanguage?: Language;
   definitionLanguage?: Language;
+  imageUrl?: string;
+  imageAlt?: string;
+  imageCredit?: string;
   fsrsState?: FsrsCardState | null;
 };
 
@@ -433,10 +437,27 @@ export function SessionScreen({
               revealed ? sideLanguage(card, answerSide) : promptLanguage,
             )}
           </p>
+          {card.imageUrl && !revealed ? (
+            <div className="mx-auto mt-5 max-w-sm overflow-hidden rounded-xl border border-line bg-bg">
+              <img
+                src={card.imageUrl}
+                alt={card.imageAlt ?? stripRichText(card.term)}
+                className="max-h-52 w-full object-cover"
+              />
+              {card.imageCredit ? (
+                <p className="border-t border-line px-2.5 py-1 font-mono text-[10px] text-faint">
+                  {card.imageCredit}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           <div className="mt-6 flex items-center justify-center gap-3">
-            <p className="text-3xl font-semibold tracking-tight sm:text-5xl">
-              {revealed ? answer : prompt}
-            </p>
+            <div
+              className="rte text-3xl font-semibold tracking-tight sm:text-5xl [&_code]:rounded [&_code]:bg-raised [&_code]:px-2 [&_code]:font-mono [&_code]:text-[0.8em] [&_code]:text-cyan"
+              dangerouslySetInnerHTML={{
+                __html: sanitizeRichText(revealed ? answer : prompt),
+              }}
+            />
             <button
               type="button"
               aria-label={t("speak")}

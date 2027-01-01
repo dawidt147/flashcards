@@ -251,16 +251,28 @@ export const getSetForStudy = query({
 
     const dueByCard = computeDueCardIds(reviews, Date.now());
 
+    const stripHtml = (value: string) =>
+      value
+        .replace(/<br\s*\/?>/gi, " ")
+        .replace(/<\/(p|div|li|h3)>/gi, " ")
+        .replace(/<[^>]*>/g, "")
+        .replace(/&nbsp;/gi, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
     const cards = sortCards(
       docs.map((doc) => ({
         id: doc.data.id ?? doc._id,
         courseId: course._id,
-        term: doc.data.term,
-        definition: doc.data.definition,
+        term: stripHtml(doc.data.term),
+        definition: stripHtml(doc.data.definition),
         termExample: doc.data.termExample,
         definitionExample: doc.data.definitionExample,
         termLanguage: doc.data.termLanguage,
         definitionLanguage: doc.data.definitionLanguage,
+        imageUrl: doc.data.imageUrl,
+        imageAlt: doc.data.imageAlt,
+        imageCredit: doc.data.imageCredit,
         order: doc.data.order,
       })),
     );
@@ -269,7 +281,10 @@ export const getSetForStudy = query({
 
     return {
       title: course.title,
-      description: course.description,
+      description: stripHtml(course.description),
+      tags: course.tags ?? [],
+      coverPreset: course.coverPreset,
+      coverImageUrl: course.coverImageUrl,
       courseId: course._id,
       dueCount,
       cards,
