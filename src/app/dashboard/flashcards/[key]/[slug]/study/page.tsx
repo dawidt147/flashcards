@@ -5,6 +5,7 @@ import { readStoredCards } from "@/lib/flashcards/read";
 import { getCourseByKey } from "@/lib/convex/courses";
 import { getFlashcardsByCourseKey } from "@/lib/convex/flashcards";
 import { getCardStatesByCourseId } from "@/lib/convex/reviews";
+import { getStudySettings } from "@/lib/convex/studySettings";
 import { getUserByEmail } from "@/lib/convex/users";
 import { languageSchema } from "@/types/interfaces";
 
@@ -29,9 +30,10 @@ export default async function StudyPage({ params }: StudyPageProps) {
     notFound();
   }
 
-  const [rawCards, statesByCard] = await Promise.all([
+  const [rawCards, statesByCard, studySettings] = await Promise.all([
     getFlashcardsByCourseKey(key),
     getCardStatesByCourseId(user._id, course._id),
+    getStudySettings(user._id),
   ]);
   const stored = readStoredCards(rawCards ?? []);
 
@@ -42,6 +44,7 @@ export default async function StudyPage({ params }: StudyPageProps) {
       editHref={`/dashboard/flashcards/${key}/edit`}
       exitHref={course.permalink}
       dashboardHref="/dashboard"
+      studySettings={studySettings}
       cards={stored.map((card) => ({
         id: card.id,
         term: card.term,

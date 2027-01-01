@@ -37,6 +37,8 @@ type Grade = {
   requeued?: boolean;
 };
 
+import type { StudySettingsValue } from "@/lib/convex/studySettings";
+
 type SessionScreenProps = {
   title: string;
   courseId: string;
@@ -44,6 +46,7 @@ type SessionScreenProps = {
   editHref?: string;
   exitHref: string;
   dashboardHref: string;
+  studySettings?: StudySettingsValue;
 };
 
 const MAX_REQUEUES_PER_CARD = 3;
@@ -79,16 +82,22 @@ export function SessionScreen({
   editHref,
   exitHref,
   dashboardHref,
+  studySettings,
 }: SessionScreenProps) {
   const t = useTranslations("SessionPage");
   const languages = useTranslations("Common");
+  const showIntervalPreviews = studySettings?.showIntervalPreviews ?? true;
+  const requeueAgain = studySettings?.requeueAgain ?? true;
+  const targetRetention = studySettings?.targetRetention ?? 0.9;
   const [queue, setQueue] = useState<StudyCard[]>(cards);
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [revealedAt, setRevealedAt] = useState(0);
   const [grades, setGrades] = useState<Grade[]>([]);
   const [phase, setPhase] = useState<"session" | "results">(cards.length ? "session" : "results");
-  const [promptSide, setPromptSide] = useState<"term" | "definition">("term");
+  const [promptSide, setPromptSide] = useState<"term" | "definition">(
+    studySettings?.defaultPromptSide ?? "term",
+  );
   const startedAt = useRef(0);
   const sessionId = useRef("");
   const requeueCounts = useRef<Map<string, number>>(new Map());
@@ -126,11 +135,11 @@ export function SessionScreen({
     : undefined;
 
   const intervals = useMemo(() => {
-    if (!card || !revealed || !revealedAt) {
+    if (!showIntervalPreviews || !card || !revealed || !revealedAt) {
       return null;
     }
-    return previewFsrsIntervals(card.fsrsState ?? null, revealedAt);
-  }, [card, revealed, revealedAt]);
+    return previewFsrsIntervals(card.fsrsState ?? null, revealedAt, targetRetention);
+  }, [showIntervalPreviews, card, revealed, revealedAt, targetRetention]);
 
   useEffect(() => {
     if (phase !== "session") {
@@ -197,12 +206,12 @@ export function SessionScreen({
       },
     );
 
-    const predictedState = nextFsrsPreviewState(card.fsrsState ?? null, grade, now);
+    const predictedState = nextFsrsPreviewState(card.fsrsState ?? null, grade, now, targetRetention);
     let nextQueue = queue;
     let requeued = false;
 
     // Re-queue "Again" cards within the current Lesson so the user actively recalls them
-    if (grade === "again") {
+    if (grade === "again" && requeueAgain) {
       const seenRequeues = requeueCounts.current.get(card.id) ?? 0;
       if (seenRequeues < MAX_REQUEUES_PER_CARD) {
         requeueCounts.current.set(card.id, seenRequeues + 1);

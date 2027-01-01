@@ -4,6 +4,7 @@ import { auth } from "@/root/auth";
 import type { Id } from "@/root/convex/_generated/dataModel";
 import { SessionScreen } from "@/features/study/session-screen";
 import { getUserByEmail } from "@/lib/convex/users";
+import { getStudySettings } from "@/lib/convex/studySettings";
 import { getLessonCards } from "@/lib/scheduler/queue";
 
 type ReviewPageProps = {
@@ -20,11 +21,12 @@ export default async function ReviewPage({ searchParams }: ReviewPageProps) {
   }
 
   const { set: setParam } = await searchParams;
-  const lesson = await getLessonCards(user._id, {
-    courseId: setParam ? (setParam as Id<"courses">) : undefined,
-    limit: 20,
-    newLimit: 10,
-  });
+  const [studySettings, lesson] = await Promise.all([
+    getStudySettings(user._id),
+    getLessonCards(user._id, {
+      courseId: setParam ? (setParam as Id<"courses">) : undefined,
+    }),
+  ]);
 
   if (lesson.cards.length === 0) {
     redirect("/dashboard");
@@ -41,6 +43,7 @@ export default async function ReviewPage({ searchParams }: ReviewPageProps) {
       editHref={oneSet?.editHref}
       exitHref="/dashboard"
       dashboardHref="/dashboard"
+      studySettings={studySettings}
       cards={lesson.cards.map((card) => ({
         id: card.id,
         courseId: card.courseId,

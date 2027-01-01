@@ -58,8 +58,8 @@ export async function getLessonCards(
   const queue = await getLessonQueue({
     userId,
     courseId: options?.courseId,
-    limit: options?.limit ?? 20,
-    newLimit: options?.newLimit ?? 10,
+    limit: options?.limit,
+    newLimit: options?.newLimit,
     now: options?.now ?? Date.now(),
   });
 

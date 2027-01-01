@@ -14,15 +14,13 @@ export type FsrsCardState = {
   lastReviewAt?: number;
 };
 
-const scheduler = fsrs({
-  enable_fuzz: true,
-  maximum_interval: 365,
-});
-
-const previewScheduler = fsrs({
-  enable_fuzz: false,
-  maximum_interval: 365,
-});
+function getScheduler(enableFuzz: boolean, requestRetention = 0.9) {
+  return fsrs({
+    enable_fuzz: enableFuzz,
+    maximum_interval: 365,
+    request_retention: requestRetention,
+  });
+}
 
 const ratingMap: Record<ReviewGrade, Grade> = {
   again: Rating.Again,
@@ -66,18 +64,20 @@ export function applyFsrsReview(
   existing: FsrsCardState | null,
   grade: ReviewGrade,
   now: number,
+  requestRetention = 0.9,
 ): FsrsCardState {
   const card = toFsrsCard(existing, now);
-  const result = scheduler.next(card, new Date(now), ratingMap[grade]);
+  const result = getScheduler(true, requestRetention).next(card, new Date(now), ratingMap[grade]);
   return fromFsrsCard(result.card);
 }
 
 export function previewFsrsIntervals(
   existing: FsrsCardState | null,
   now: number,
+  requestRetention = 0.9,
 ): Record<ReviewGrade, number> {
   const card = toFsrsCard(existing, now);
-  const record = previewScheduler.repeat(card, new Date(now));
+  const record = getScheduler(false, requestRetention).repeat(card, new Date(now));
   return {
     again: Math.max(60_000, record[Rating.Again].card.due.getTime() - now),
     hard: Math.max(60_000, record[Rating.Hard].card.due.getTime() - now),

@@ -13,10 +13,13 @@ export type FsrsCardState = {
   lastReviewAt?: number;
 };
 
-const previewScheduler = fsrs({
-  enable_fuzz: false,
-  maximum_interval: 365,
-});
+function getPreviewScheduler(requestRetention = 0.9) {
+  return fsrs({
+    enable_fuzz: false,
+    maximum_interval: 365,
+    request_retention: requestRetention,
+  });
+}
 
 const ratingMap: Record<ReviewGrade, Grade> = {
   again: Rating.Again,
@@ -59,9 +62,10 @@ function fromFsrsCard(card: Card): FsrsCardState {
 export function previewFsrsIntervals(
   existing: FsrsCardState | null | undefined,
   now: number,
+  requestRetention = 0.9,
 ): Record<ReviewGrade, number> {
   const card = toFsrsCard(existing ?? null, now);
-  const record = previewScheduler.repeat(card, new Date(now));
+  const record = getPreviewScheduler(requestRetention).repeat(card, new Date(now));
   return {
     again: Math.max(60_000, record[Rating.Again].card.due.getTime() - now),
     hard: Math.max(60_000, record[Rating.Hard].card.due.getTime() - now),
@@ -74,9 +78,10 @@ export function nextFsrsPreviewState(
   existing: FsrsCardState | null | undefined,
   grade: ReviewGrade,
   now: number,
+  requestRetention = 0.9,
 ): FsrsCardState {
   const card = toFsrsCard(existing ?? null, now);
-  const result = previewScheduler.next(card, new Date(now), ratingMap[grade]);
+  const result = getPreviewScheduler(requestRetention).next(card, new Date(now), ratingMap[grade]);
   return fromFsrsCard(result.card);
 }
 

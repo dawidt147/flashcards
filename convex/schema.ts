@@ -163,4 +163,15 @@ export default defineSchema({
   })
     .index("byUserId", ["userId"])
     .index("byEnabled", ["enabled"]),
+
+  studySettings: defineTable({
+    userId: v.id("users"),
+    cardsPerLesson: v.number(),
+    newCardsPerLesson: v.number(),
+    defaultPromptSide: v.union(v.literal("term"), v.literal("definition")),
+    showIntervalPreviews: v.boolean(),
+    requeueAgain: v.boolean(),
+    targetRetention: v.number(),
+    updatedAt: v.number(),
+  }).index("byUserId", ["userId"]),
 });

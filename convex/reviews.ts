@@ -2,6 +2,7 @@ import { internalMutation, mutation, query, type MutationCtx } from "./_generate
 import type { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
 import { requireServerOrUser } from "./authHelpers";
+import { readStudySettings } from "./studySettings";
 import {
   applyFsrsReview,
   replayReviewsToFsrsState,
@@ -47,7 +48,8 @@ export async function upsertCardState(
       }
     : null;
 
-  const next = applyFsrsReview(current, params.grade, params.now);
+  const settings = await readStudySettings(ctx, params.userId);
+  const next = applyFsrsReview(current, params.grade, params.now, settings.targetRetention);
 
   if (existing) {
     await ctx.db.patch("cardStates", existing._id, {
@@ -226,9 +228,10 @@ export const getLessonQueue = query({
   },
   handler: async (ctx, args) => {
     await requireServerOrUser(ctx, args.userId);
+    const settings = await readStudySettings(ctx, args.userId);
     const now = args.now ?? Date.now();
-    const limit = Math.max(1, Math.min(args.limit ?? 20, 100));
-    const newLimit = Math.max(0, Math.min(args.newLimit ?? 10, limit));
+    const limit = Math.max(1, Math.min(args.limit ?? settings.cardsPerLesson, 100));
+    const newLimit = Math.max(0, Math.min(args.newLimit ?? settings.newCardsPerLesson, limit));
 
     const [dueStates, allStates, courses] = await Promise.all([
       ctx.db

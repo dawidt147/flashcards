@@ -30,6 +30,7 @@ import type * as remindersNode from "../remindersNode.js";
 import type * as reviewSchedule from "../reviewSchedule.js";
 import type * as reviews from "../reviews.js";
 import type * as search from "../search.js";
+import type * as studySettings from "../studySettings.js";
 import type * as taxonomies from "../taxonomies.js";
 import type * as taxonomyRelationships from "../taxonomyRelationships.js";
 import type * as userMeta from "../userMeta.js";
@@ -64,6 +65,7 @@ declare const fullApi: ApiFromModules<{
   reviewSchedule: typeof reviewSchedule;
   reviews: typeof reviews;
   search: typeof search;
+  studySettings: typeof studySettings;
   taxonomies: typeof taxonomies;
   taxonomyRelationships: typeof taxonomyRelationships;
   userMeta: typeof userMeta;

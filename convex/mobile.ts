@@ -123,6 +123,9 @@ export const getHome = query({
 
     return {
       name: meta.get("displayName") || user.userName,
+      avatarUrl: meta.get("avatarUrl") ?? null,
+      nativeLanguage: (meta.get("nativeLanguage") as "english" | "polish" | undefined) ?? "english",
+      learningLanguage: (meta.get("learningLanguage") as "english" | "polish" | undefined) ?? "polish",
       languagePair,
       dueCount: totalDue,
       dueByFolder,
@@ -209,8 +212,11 @@ export const getLibrary = query({
 
     return {
       folders: folders.map((folder) => ({
+        id: folder._id,
         slug: folder.slug,
         title: folder.title,
+        parentId: folder.parentId ?? null,
+        parentSlug: folder.parentId ? (folderSlugById.get(folder.parentId) ?? null) : null,
       })),
       sets,
       notes: noteSummaries,
@@ -670,6 +676,19 @@ export const deleteMobileFolder = mutation({
       return false;
     }
 
+    const children = await ctx.db
+      .query("taxonomies")
+      .withIndex("byAuthorIdAndParentId", (q) =>
+        q.eq("authorId", user._id).eq("parentId", folder._id),
+      )
+      .collect();
+
+    for (const child of children) {
+      await ctx.db.patch("taxonomies", child._id, {
+        parentId: folder.parentId,
+      });
+    }
+
     const links = await ctx.db
       .query("taxonomyRelationships")
       .withIndex("byTaxonomyId", (q) => q.eq("taxonomyId", folder._id))
@@ -681,6 +700,142 @@ export const deleteMobileFolder = mutation({
 
     await ctx.db.delete("taxonomies", folder._id);
     return true;
+  },
+});
+
+export const createMobileFolder = mutation({
+  args: {
+    title: v.string(),
+    parentSlug: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const title = args.title.trim();
+    if (!title) {
+      throw new Error("Folder name is required.");
+    }
+
+    const folders = await ctx.db
+      .query("taxonomies")
+      .withIndex("byAuthorIdAndType", (q) =>
+        q.eq("authorId", user._id).eq("type", "folder"),
+      )
+      .collect();
+
+    const bySlug = new Map(folders.map((f) => [f.slug, f]));
+    const byId = new Map(folders.map((f) => [f._id, f]));
+
+    let parentId: Id<"taxonomies"> | undefined;
+    if (args.parentSlug) {
+      const parent = bySlug.get(args.parentSlug);
+      if (!parent) {
+        throw new Error("Parent folder not found.");
+      }
+      // Enforce max depth 5
+      let depth = 2;
+      let cursor = parent.parentId;
+      while (cursor) {
+        depth += 1;
+        if (depth > 5) {
+          throw new Error("Folders can be nested at most 5 levels deep.");
+        }
+        cursor = byId.get(cursor)?.parentId;
+      }
+      parentId = parent._id;
+    }
+
+    const baseSlug =
+      title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "folder";
+    let slug = baseSlug;
+    let suffix = 2;
+    while (bySlug.has(slug)) {
+      slug = `${baseSlug}-${suffix++}`;
+    }
+
+    const id = await ctx.db.insert("taxonomies", {
+      authorId: user._id,
+      type: "folder",
+      slug,
+      title,
+      description: "",
+      ...(parentId ? { parentId } : {}),
+    });
+
+    return { id, slug, title };
+  },
+});
+
+export const saveMobileLanguages = mutation({
+  args: {
+    nativeLanguage: v.union(v.literal("english"), v.literal("polish")),
+    learningLanguage: v.union(v.literal("english"), v.literal("polish")),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    if (args.nativeLanguage === args.learningLanguage) {
+      return { ok: false };
+    }
+
+    for (const [name, value] of [
+      ["nativeLanguage", args.nativeLanguage],
+      ["learningLanguage", args.learningLanguage],
+    ] as const) {
+      const existing = await ctx.db
+        .query("userMeta")
+        .withIndex("byUserMeta", (q) => q.eq("userId", user._id).eq("name", name))
+        .first();
+      if (existing) {
+        await ctx.db.patch("userMeta", existing._id, { value });
+      } else {
+        await ctx.db.insert("userMeta", { userId: user._id, name, value });
+      }
+    }
+
+    return { ok: true };
+  },
+});
+
+export const saveMobileReminderSettings = mutation({
+  args: {
+    enabled: v.boolean(),
+    reminderHour: v.number(),
+    timezone: v.string(),
+    streakSaver: v.boolean(),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const hour = Math.max(0, Math.min(23, Math.floor(args.reminderHour)));
+    const timezone = args.timezone.trim() || "UTC";
+    const now = Date.now();
+
+    const existing = await ctx.db
+      .query("reminderSettings")
+      .withIndex("byUserId", (q) => q.eq("userId", user._id))
+      .first();
+
+    if (existing) {
+      await ctx.db.patch("reminderSettings", existing._id, {
+        enabled: args.enabled,
+        reminderHour: hour,
+        timezone,
+        streakSaver: args.streakSaver,
+        updatedAt: now,
+      });
+    } else {
+      await ctx.db.insert("reminderSettings", {
+        userId: user._id,
+        enabled: args.enabled,
+        reminderHour: hour,
+        timezone,
+        streakSaver: args.streakSaver,
+        updatedAt: now,
+      });
+    }
+
+    return { ok: true };
   },
 });
 
