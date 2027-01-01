@@ -19,7 +19,33 @@ const MAX_PARAGRAPHS = 80;
 const DUE_LIMIT = 50;
 
 const languageName = v.union(v.literal("english"), v.literal("polish"));
+const folderColor = v.union(
+  v.literal("mint"),
+  v.literal("cyan"),
+  v.literal("violet"),
+  v.literal("amber"),
+  v.literal("rose"),
+);
 const mcpUser = vMcpUser(v.id("users"));
+
+function cleanTagsInput(tags?: string[]) {
+  if (!tags) return undefined;
+  return [
+    ...new Set(
+      tags
+        .map((tag) => tag.trim().replace(/^#/, "").toLowerCase())
+        .filter(Boolean),
+    ),
+  ].slice(0, 10);
+}
+
+function cleanCoverPresetInput(preset?: string | null) {
+  if (preset === undefined) return undefined;
+  if (preset === null) return undefined;
+  const trimmed = preset.trim();
+  if (!trimmed || trimmed === "none") return undefined;
+  return trimmed;
+}
 
 const cardInput = v.object({
   id: v.optional(v.string()),
@@ -404,6 +430,8 @@ async function serializeSet(
     description: course.description,
     slug: course.slug,
     permalink: course.permalink,
+    tags: course.tags ?? [],
+    coverPreset: course.coverPreset ?? null,
     folderSlug: await setFolderSlug(ctx, course._id, folders),
     termLanguage: cards[0]?.termLanguage ?? null,
     definitionLanguage: cards[0]?.definitionLanguage ?? null,
@@ -455,6 +483,7 @@ export const listLibrary = internalQuery({
         title: v.string(),
         description: v.string(),
         parentSlug: v.union(v.string(), v.null()),
+        color: v.union(folderColor, v.null()),
       }),
     ),
     sets: v.array(
@@ -532,6 +561,7 @@ export const listLibrary = internalQuery({
         title: folder.title,
         description: folder.description,
         parentSlug: folder.parentId ? (folderSlugById.get(folder.parentId) ?? null) : null,
+        color: folder.color ?? null,
       })),
       sets,
       notes: noteSummaries,
@@ -601,6 +631,8 @@ export const getSet = internalQuery({
     description: v.string(),
     slug: v.string(),
     permalink: v.string(),
+    tags: v.array(v.string()),
+    coverPreset: v.union(v.string(), v.null()),
     folderSlug: v.union(v.string(), v.null()),
     termLanguage: v.union(languageName, v.null()),
     definitionLanguage: v.union(languageName, v.null()),
@@ -966,6 +998,7 @@ export const createFolder = internalMutation({
     title: v.string(),
     description: v.optional(v.string()),
     parentSlug: v.optional(v.union(v.string(), v.null())),
+    color: v.optional(v.union(folderColor, v.null())),
   },
   returns: v.object({
     id: v.string(),
@@ -973,6 +1006,7 @@ export const createFolder = internalMutation({
     title: v.string(),
     description: v.string(),
     parentSlug: v.union(v.string(), v.null()),
+    color: v.union(folderColor, v.null()),
   }),
   handler: async (ctx, args) => {
     requireScope(args.user, "library:write");
@@ -987,6 +1021,7 @@ export const createFolder = internalMutation({
         : null;
     const slug = await uniqueFolderSlug(ctx, args.user.userId, slugifyTitle(title));
     const description = args.description?.trim() ?? "";
+    const color = args.color ?? undefined;
     const id = await ctx.db.insert("taxonomies", {
       authorId: args.user.userId,
       type: "folder",
@@ -994,8 +1029,9 @@ export const createFolder = internalMutation({
       title,
       description,
       ...(parent ? { parentId: parent.id } : {}),
+      ...(color ? { color } : {}),
     });
-    return { id, slug, title, description, parentSlug: parent?.slug ?? null };
+    return { id, slug, title, description, parentSlug: parent?.slug ?? null, color: color ?? null };
   },
 });
 
@@ -1006,6 +1042,7 @@ export const updateFolder = internalMutation({
     title: v.optional(v.string()),
     description: v.optional(v.string()),
     parentSlug: v.optional(v.union(v.string(), v.null())),
+    color: v.optional(v.union(folderColor, v.null())),
   },
   returns: v.object({
     id: v.string(),
@@ -1013,6 +1050,7 @@ export const updateFolder = internalMutation({
     title: v.string(),
     description: v.string(),
     parentSlug: v.union(v.string(), v.null()),
+    color: v.union(folderColor, v.null()),
   }),
   handler: async (ctx, args) => {
     requireScope(args.user, "library:write");
@@ -1040,10 +1078,14 @@ export const updateFolder = internalMutation({
       resolvedParentSlug = currentParent?.slug ?? null;
     }
 
+    const nextColor =
+      args.color !== undefined ? (args.color ?? undefined) : folder.color;
+
     await ctx.db.patch("taxonomies", folder._id, {
       title,
       description,
       parentId: nextParentId,
+      color: nextColor,
     });
     return {
       id: folder._id,
@@ -1051,6 +1093,7 @@ export const updateFolder = internalMutation({
       title,
       description,
       parentSlug: resolvedParentSlug,
+      color: nextColor ?? null,
     };
   },
 });
@@ -1063,6 +1106,8 @@ export const createSet = internalMutation({
     termLanguage: v.optional(languageName),
     definitionLanguage: v.optional(languageName),
     folderSlug: v.optional(v.union(v.string(), v.null())),
+    tags: v.optional(v.array(v.string())),
+    coverPreset: v.optional(v.union(v.string(), v.null())),
     cards: v.array(cardInput),
   },
   returns: v.object({
@@ -1072,6 +1117,8 @@ export const createSet = internalMutation({
     description: v.string(),
     slug: v.string(),
     permalink: v.string(),
+    tags: v.array(v.string()),
+    coverPreset: v.union(v.string(), v.null()),
     folderSlug: v.union(v.string(), v.null()),
     termLanguage: v.union(languageName, v.null()),
     definitionLanguage: v.union(languageName, v.null()),
@@ -1106,6 +1153,8 @@ export const createSet = internalMutation({
     const slug = slugifyTitle(title);
     const key = await getNextKey(ctx, "courses");
     const description = args.description?.trim() ?? "";
+    const tags = cleanTagsInput(args.tags);
+    const coverPreset = cleanCoverPresetInput(args.coverPreset);
     const courseId = await ctx.db.insert("courses", {
       key,
       authorId: args.user.userId,
@@ -1115,6 +1164,8 @@ export const createSet = internalMutation({
       visibility: "private",
       title,
       description,
+      ...(tags && tags.length > 0 ? { tags } : {}),
+      ...(coverPreset ? { coverPreset } : {}),
     });
     const course = await ctx.db.get("courses", courseId);
     if (!course) {
@@ -1140,6 +1191,8 @@ export const updateSet = internalMutation({
     termLanguage: v.optional(languageName),
     definitionLanguage: v.optional(languageName),
     folderSlug: v.optional(v.union(v.string(), v.null())),
+    tags: v.optional(v.array(v.string())),
+    coverPreset: v.optional(v.union(v.string(), v.null())),
     cards: v.optional(v.array(cardInput)),
   },
   returns: v.object({
@@ -1149,6 +1202,8 @@ export const updateSet = internalMutation({
     description: v.string(),
     slug: v.string(),
     permalink: v.string(),
+    tags: v.array(v.string()),
+    coverPreset: v.union(v.string(), v.null()),
     folderSlug: v.union(v.string(), v.null()),
     termLanguage: v.union(languageName, v.null()),
     definitionLanguage: v.union(languageName, v.null()),
@@ -1186,11 +1241,15 @@ export const updateSet = internalMutation({
     }
 
     const slug = slugifyTitle(title);
+    const tags = cleanTagsInput(args.tags);
+    const coverPreset = cleanCoverPresetInput(args.coverPreset);
     await ctx.db.patch("courses", course._id, {
       title,
       description,
       slug,
       permalink: `/dashboard/flashcards/${course.key}/${slug}`,
+      ...(tags !== undefined ? { tags } : {}),
+      ...(args.coverPreset !== undefined ? { coverPreset } : {}),
     });
 
     if (args.cards !== undefined || existingCards.length > 0) {

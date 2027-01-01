@@ -5,6 +5,7 @@ import * as Haptics from "expo-haptics";
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -21,6 +22,64 @@ const langBadge: Record<"english" | "polish", string> = {
   english: "EN",
   polish: "PL",
 };
+
+function looksLikeCodeBlock(block: string): boolean {
+  const trimmed = block.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith("```")) return true;
+  if (!trimmed.includes("\n")) return false;
+  return /^(import |export |const |let |var |type |interface |function |class |declare |return |assert\.|\/\/)/m.test(
+    trimmed,
+  );
+}
+
+function FormattedNoteText({
+  text,
+  textColor,
+  bgColor,
+  borderColor,
+  isSecondary = false,
+}: {
+  text: string;
+  textColor: string;
+  bgColor: string;
+  borderColor: string;
+  isSecondary?: boolean;
+}) {
+  if (!text.trim()) {
+    return (
+      <Text style={[isSecondary ? styles.secondaryText : styles.primaryText, { color: textColor }]}>
+        —
+      </Text>
+    );
+  }
+  const chunks = text.split(/\n{2,}/);
+  return (
+    <View style={{ gap: 10 }}>
+      {chunks.map((chunk, idx) =>
+        looksLikeCodeBlock(chunk) ? (
+          <ScrollView
+            key={idx}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={[styles.codeBox, { backgroundColor: bgColor, borderColor }]}
+          >
+            <Text style={[styles.codeText, { color: textColor }]}>
+              {chunk.replace(/^```[a-z]*\n?/i, "").replace(/\n?```$/, "")}
+            </Text>
+          </ScrollView>
+        ) : (
+          <Text
+            key={idx}
+            style={[isSecondary ? styles.secondaryText : styles.primaryText, { color: textColor }]}
+          >
+            {chunk}
+          </Text>
+        ),
+      )}
+    </View>
+  );
+}
 
 export default function NoteReaderScreen() {
   const colors = useThemeColors();
@@ -182,15 +241,22 @@ export default function NoteReaderScreen() {
                   </Pressable>
                 </View>
 
-                <Text style={[styles.primaryText, { color: colors.ink }]}>
-                  {paragraph.primary}
-                </Text>
+                <FormattedNoteText
+                  text={paragraph.primary}
+                  textColor={colors.ink}
+                  bgColor={colors.bg}
+                  borderColor={colors.line}
+                />
 
                 {revealed ? (
                   <View style={[styles.translationBox, { borderTopColor: colors.line }]}>
-                    <Text style={[styles.secondaryText, { color: colors.muted }]}>
-                      {paragraph.secondary || "—"}
-                    </Text>
+                    <FormattedNoteText
+                      text={paragraph.secondary}
+                      textColor={colors.muted}
+                      bgColor={colors.bg}
+                      borderColor={colors.line}
+                      isSecondary
+                    />
                   </View>
                 ) : (
                   <Text style={[styles.tapToReveal, { color: colors.faint }]}>
@@ -290,6 +356,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   primaryText: { fontSize: 16, lineHeight: 24 },
+  codeBox: {
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  codeText: {
+    fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
+    fontSize: 12.5,
+    lineHeight: 19,
+  },
   translationBox: {
     marginTop: 12,
     paddingTop: 12,

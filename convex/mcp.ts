@@ -6,6 +6,13 @@ import type { Id } from "./_generated/dataModel";
 const tool = createTool<Id<"users">>();
 
 const languageName = v.union(v.literal("english"), v.literal("polish"));
+const folderColor = v.union(
+  v.literal("mint"),
+  v.literal("cyan"),
+  v.literal("violet"),
+  v.literal("amber"),
+  v.literal("rose"),
+);
 
 const cardResult = v.object({
   id: v.string(),
@@ -25,6 +32,8 @@ const setResult = v.object({
   description: v.string(),
   slug: v.string(),
   permalink: v.string(),
+  tags: v.array(v.string()),
+  coverPreset: v.union(v.string(), v.null()),
   folderSlug: v.union(v.string(), v.null()),
   termLanguage: v.union(languageName, v.null()),
   definitionLanguage: v.union(languageName, v.null()),
@@ -53,6 +62,7 @@ const folderResult = v.object({
   title: v.string(),
   description: v.string(),
   parentSlug: v.union(v.string(), v.null()),
+  color: v.union(folderColor, v.null()),
 });
 
 const cardInput = v.object({
@@ -288,11 +298,12 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
     }),
     create_folder: tool({
       description:
-        "Create a folder for organizing flashcard sets. Pass parentSlug to nest it inside an existing folder.",
+        "Create a folder for organizing flashcard sets and notes. Pass parentSlug to nest it inside an existing folder and optional color (mint, cyan, violet, amber, rose).",
       args: {
         title: v.string(),
         description: v.optional(v.string()),
         parentSlug: v.optional(v.union(v.string(), v.null())),
+        color: v.optional(v.union(folderColor, v.null())),
       },
       returns: folderResult,
       annotations: {
@@ -307,12 +318,13 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
     }),
     update_folder: tool({
       description:
-        "Rename a folder, change its description, or move it under another folder (pass parentSlug or null for top level). The slug stays the same so existing set links keep working.",
+        "Rename a folder, change its description or color (mint, cyan, violet, amber, rose), or move it under another folder (pass parentSlug or null for top level). The slug stays the same so existing set links keep working.",
       args: {
         folderId: v.string(),
         title: v.optional(v.string()),
         description: v.optional(v.string()),
         parentSlug: v.optional(v.union(v.string(), v.null())),
+        color: v.optional(v.union(folderColor, v.null())),
       },
       returns: folderResult,
       annotations: {
@@ -327,13 +339,15 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
     }),
     create_set: tool({
       description:
-        "Create a flashcard set with cards. Optionally file it in a folder by slug. Languages default to the user's learning pair.",
+        "Create a flashcard set with cards. Optionally file it in a folder by slug, add tags (up to 10), and choose a coverPreset (grid-mint, grid-cyan, wave-violet, dots-amber, rings-rose). Languages default to the user's learning pair.",
       args: {
         title: v.string(),
         description: v.optional(v.string()),
         termLanguage: v.optional(languageName),
         definitionLanguage: v.optional(languageName),
         folderSlug: v.optional(v.union(v.string(), v.null())),
+        tags: v.optional(v.array(v.string())),
+        coverPreset: v.optional(v.union(v.string(), v.null())),
         cards: v.array(cardInput),
       },
       returns: setResult,
@@ -349,7 +363,7 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
     }),
     update_set: tool({
       description:
-        "Edit or polish a flashcard set. Call get_set first. When sending cards, include each existing card's id so review history is preserved. Omit cards to keep the current cards.",
+        "Edit or polish a flashcard set (title, description, folderSlug, tags, coverPreset, cards). Call get_set first. When sending cards, include each existing card's id so review history is preserved. Omit cards to keep the current cards.",
       args: {
         setId: v.string(),
         title: v.optional(v.string()),
@@ -357,6 +371,8 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
         termLanguage: v.optional(languageName),
         definitionLanguage: v.optional(languageName),
         folderSlug: v.optional(v.union(v.string(), v.null())),
+        tags: v.optional(v.array(v.string())),
+        coverPreset: v.optional(v.union(v.string(), v.null())),
         cards: v.optional(v.array(cardInput)),
       },
       returns: setResult,

@@ -14,6 +14,44 @@ type Paragraph = {
   secondary: string;
 };
 
+function looksLikeCodeBlock(block: string): boolean {
+  const trimmed = block.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith("```")) return true;
+  if (!trimmed.includes("\n")) return false;
+  return /^(import |export |const |let |var |type |interface |function |class |declare |return |assert\.|\/\/)/m.test(
+    trimmed,
+  );
+}
+
+function NoteBlock({ text, muted = false }: { text: string; muted?: boolean }) {
+  if (!text.trim()) {
+    return <p className={muted ? "text-[17px] leading-relaxed text-muted" : "text-[17px] leading-relaxed"}>—</p>;
+  }
+  const chunks = text.split(/\n{2,}/);
+  return (
+    <div className="space-y-3">
+      {chunks.map((chunk, i) =>
+        looksLikeCodeBlock(chunk) ? (
+          <pre
+            key={i}
+            className="overflow-x-auto rounded-lg border border-line bg-bg px-3.5 py-2.5 font-mono text-[13px] leading-relaxed text-ink"
+          >
+            <code>{chunk.replace(/^```[a-z]*\n?/i, "").replace(/\n?```$/, "")}</code>
+          </pre>
+        ) : (
+          <p
+            key={i}
+            className={`whitespace-pre-wrap text-[17px] leading-relaxed ${muted ? "text-muted" : ""}`}
+          >
+            {chunk}
+          </p>
+        ),
+      )}
+    </div>
+  );
+}
+
 export function NoteReader({
   noteId,
   title,
@@ -143,13 +181,11 @@ export function NoteReader({
           {paragraphs.map((paragraph, index) =>
             view === "both" ? (
               <div key={index} className="grid gap-6 sm:grid-cols-2">
-                <p className="text-[17px] leading-relaxed">{textOf(paragraph, left) || "—"}</p>
-                <p className="text-[17px] leading-relaxed text-muted">{textOf(paragraph, right) || "—"}</p>
+                <NoteBlock text={textOf(paragraph, left)} />
+                <NoteBlock text={textOf(paragraph, right)} muted />
               </div>
             ) : (
-              <p key={index} className="text-[17px] leading-relaxed">
-                {textOf(paragraph, view) || "—"}
-              </p>
+              <NoteBlock key={index} text={textOf(paragraph, view)} />
             ),
           )}
         </div>
