@@ -24,6 +24,7 @@ import { ImportModal } from "@/features/editor/import-modal";
 import type { ParsedImportCard } from "@/lib/import/parse-cards";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/ui/cn";
+import { flattenFolderTree } from "@/lib/folders/tree";
 import type { Language } from "@/types/interfaces";
 
 export type EditorFolder = {
@@ -310,7 +311,7 @@ export function EditorScreen(props: EditorScreenProps) {
             </label>
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
               <label className="flex flex-col gap-1.5">
-                <span className="font-mono text-[11px] tracking-wider text-faint uppercase">{t("subject")}</span>
+                <span className="font-mono text-[11px] tracking-wider text-faint uppercase">{t("folder")}</span>
                 <select
                   value={draft.folderSlug ?? ""}
                   onChange={(event) =>
@@ -322,9 +323,9 @@ export function EditorScreen(props: EditorScreenProps) {
                   className="h-10"
                 >
                   <option value="">{t("noFolder")}</option>
-                  {props.folders.map((folder) => (
-                    <option key={folder.slug} value={folder.slug}>
-                      {folder.title}
+                  {flattenFolderTree(props.folders).map((item) => (
+                    <option key={item.folder.slug} value={item.folder.slug}>
+                      {item.pathLabel}
                     </option>
                   ))}
                 </select>

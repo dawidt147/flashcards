@@ -1,14 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createTaxonomy } from "@/lib/convex/taxonomies";
+import { createTaxonomy, getTaxonomiesByAuthorId } from "@/lib/convex/taxonomies";
 import type { Id } from "@/root/convex/_generated/dataModel";
 import { getUserByEmail } from "@/lib/convex/users";
 import { auth } from "@/root/auth";
 import { slugify } from "@/lib/utils/string";
 import { z } from "zod";
 import { Folder } from "@/types/interfaces";
-import { getTaxonomiesByAuthorId } from "@/lib/convex/taxonomies";
 
 export type SubmitFolderCreateState = {
   error?: string;
@@ -23,9 +22,6 @@ const taxonomySchema = z.object({
   slug: z.string().min(1, "Slug is required"),
 });
 
-type TaxonomyForm = z.infer<typeof taxonomySchema>;
-type TaxonomyPayload = TaxonomyForm & { userId: Id<"users"> };
-
 export async function createFolder(
   _prevState: SubmitFolderCreateState | undefined,
   formData: FormData,
@@ -38,6 +34,7 @@ export async function createFolder(
 
   const user = await getUserByEmail(session.user.email as string);
   const title = String(formData.get("title") ?? "");
+  const parentSlug = String(formData.get("parentSlug") ?? "").trim();
 
   const parsed = taxonomySchema.safeParse({
     title,
@@ -57,18 +54,24 @@ export async function createFolder(
     return { error: "InvalidUser", success: false };
   }
 
-  const data: TaxonomyPayload = {
-    ...parsed.data,
-    userId: user._id,
-  };
+  let parentId: Id<"taxonomies"> | undefined;
+  if (parentSlug) {
+    const existing = await getTaxonomiesByAuthorId(user._id, "folder");
+    const parent = existing.find((folder) => folder.slug === parentSlug);
+    if (!parent) {
+      return { error: "Parent folder not found.", success: false };
+    }
+    parentId = parent._id;
+  }
 
   try {
     const taxonomyId = await createTaxonomy(
-      data.userId,
-      data.type,
-      data.slug,
-      data.title,
-      data.description,
+      user._id,
+      parsed.data.type,
+      parsed.data.slug,
+      parsed.data.title,
+      parsed.data.description,
+      parentId,
     );
 
     revalidatePath("/dashboard", "layout");
@@ -91,6 +94,7 @@ export async function getFolders(): Promise<Array<Folder>> {
   }
 
   const folders = await getTaxonomiesByAuthorId(user._id, "folder");
+  const slugById = new Map(folders.map((folder) => [folder._id, folder.slug]));
   const items: Array<Folder> = [];
 
   for (const folder of folders) {
@@ -99,8 +103,11 @@ export async function getFolders(): Promise<Array<Folder>> {
     }
 
     items.push({
+      id: folder._id,
       title: folder.title,
       slug: folder.slug,
+      parentId: folder.parentId ?? null,
+      parentSlug: folder.parentId ? (slugById.get(folder.parentId) ?? null) : null,
     });
   }
 

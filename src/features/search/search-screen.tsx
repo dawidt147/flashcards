@@ -1,49 +1,84 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Play, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { descendantSlugs, flattenFolderTree } from "@/lib/folders/tree";
+import {
+  buildSearchIndex,
+  normalizeSearchText,
+  querySearchIndex,
+  type SearchCard,
+  type SearchSet,
+} from "@/lib/search";
+import type { Folder } from "@/types/interfaces";
 
-export type SearchCard = {
-  id: string;
-  term: string;
-  definition: string;
-};
+export type { SearchCard, SearchSet };
 
-export type SearchSet = {
-  id: string;
-  title: string;
-  description: string;
-  href: string;
-  termCount: number;
-  folderTitle: string | null;
-  cards: SearchCard[];
-};
+const INITIAL_CARD_LIMIT = 50;
+const CARD_PAGE_SIZE = 50;
 
-function normalize(value: string) {
-  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-}
-
-function Highlight({ text, query }: { text: string; query: string }) {
-  const needle = normalize(query.trim());
-  if (!needle) {
+function Highlight({ text, tokens }: { text: string; tokens: string[] }) {
+  if (tokens.length === 0 || !text) {
     return text;
   }
 
-  const folded = normalize(text);
-  const parts: Array<string | { mark: string; key: number }> = [];
-  let cursor = 0;
-  let found = folded.indexOf(needle);
+  // Fold each UTF-16 code unit position cleanly so highlight indices always match `text`
+  const foldedChars: string[] = [];
+  const origIndex: number[] = [];
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const folded = normalizeSearchText(ch);
+    for (let k = 0; k < folded.length; k++) {
+      foldedChars.push(folded[k]);
+      origIndex.push(i);
+    }
+  }
+  const folded = foldedChars.join("");
 
-  while (found !== -1) {
-    parts.push(text.slice(cursor, found));
-    parts.push({ mark: text.slice(found, found + needle.length), key: found });
-    cursor = found + needle.length;
-    found = folded.indexOf(needle, cursor);
+  const ranges: Array<[number, number]> = [];
+  for (const token of tokens) {
+    if (!token) continue;
+    let cursor = 0;
+    let found = folded.indexOf(token, cursor);
+    while (found !== -1) {
+      const start = origIndex[found];
+      const end = origIndex[found + token.length - 1] + 1;
+      ranges.push([start, end]);
+      cursor = found + token.length;
+      found = folded.indexOf(token, cursor);
+    }
   }
 
-  parts.push(text.slice(cursor));
+  if (ranges.length === 0) {
+    return text;
+  }
+
+  ranges.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const merged: Array<[number, number]> = [ranges[0]];
+  for (let i = 1; i < ranges.length; i++) {
+    const prev = merged[merged.length - 1];
+    const cur = ranges[i];
+    if (cur[0] <= prev[1]) {
+      prev[1] = Math.max(prev[1], cur[1]);
+    } else {
+      merged.push(cur);
+    }
+  }
+
+  const parts: Array<string | { mark: string; key: number }> = [];
+  let cursor = 0;
+  for (const [start, end] of merged) {
+    if (start > cursor) {
+      parts.push(text.slice(cursor, start));
+    }
+    parts.push({ mark: text.slice(start, end), key: start });
+    cursor = end;
+  }
+  if (cursor < text.length) {
+    parts.push(text.slice(cursor));
+  }
 
   return (
     <>
@@ -60,71 +95,116 @@ function Highlight({ text, query }: { text: string; query: string }) {
   );
 }
 
-export function SearchScreen({ sets }: { sets: SearchSet[] }) {
+export function SearchScreen({
+  sets,
+  folders = [],
+}: {
+  sets: SearchSet[];
+  folders?: Folder[];
+}) {
   const t = useTranslations("SearchPage");
   const params = useSearchParams();
-  const router = useRouter();
-  const query = params.get("q") ?? "";
+  const [query, setQuery] = useState(() => params.get("q") ?? "");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [folder, setFolder] = useState<string | null>(null);
-  const needle = normalize(query.trim());
-  const folders = useMemo(
-    () => [...new Set(sets.map((set) => set.folderTitle).filter((title): title is string => Boolean(title)))],
-    [sets],
-  );
-  const scoped = folder ? sets.filter((set) => set.folderTitle === folder) : sets;
+  const [folderSlug, setFolderSlug] = useState<string | null>(null);
+  const [cardLimit, setCardLimit] = useState(INITIAL_CARD_LIMIT);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const matchedSets = useMemo(
-    () =>
-      needle
-        ? scoped.filter((set) => normalize(`${set.title} ${set.description}`).includes(needle))
-        : [],
-    [needle, scoped],
+  // Sync if URL query changes via browser back/forward
+  useEffect(() => {
+    const onPopState = () => {
+      const next = new URLSearchParams(window.location.search).get("q") ?? "";
+      setQuery(next);
+      setCardLimit(INITIAL_CARD_LIMIT);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  // Debounced URL update via History API so typing never triggers a Next.js RSC round-trip
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const next = new URLSearchParams(window.location.search);
+      if (query) {
+        next.set("q", query);
+      } else {
+        next.delete("q");
+      }
+      const search = next.toString();
+      const nextUrl = search ? `/dashboard/search?${search}` : "/dashboard/search";
+      const currentUrl = `${window.location.pathname}${window.location.search}`;
+      if (nextUrl !== currentUrl) {
+        window.history.replaceState(null, "", nextUrl);
+      }
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  // Build pre-normalized search index once per corpus
+  const index = useMemo(() => buildSearchIndex(sets), [sets]);
+
+  const folderEntries = useMemo(() => {
+    const usedSlugs = new Set(sets.flatMap((set) => set.folderSlugs));
+    const flattened = flattenFolderTree(folders);
+    return flattened.filter((entry) => {
+      const subtree = descendantSlugs(folders, entry.folder.slug);
+      for (const slug of subtree) {
+        if (usedSlugs.has(slug)) return true;
+      }
+      return false;
+    });
+  }, [folders, sets]);
+
+  const allowedFolderSlugs = useMemo(
+    () => (folderSlug ? descendantSlugs(folders, folderSlug) : null),
+    [folders, folderSlug],
   );
-  const matchedCards = useMemo(
-    () =>
-      needle
-        ? scoped.flatMap((set) =>
-            set.cards
-              .filter((card) => normalize(`${card.term} ${card.definition}`).includes(needle))
-              .map((card) => ({ ...card, set })),
-          )
-        : [],
-    [needle, scoped],
+
+  const tokens = useMemo(() => {
+    const normalized = normalizeSearchText(query.trim());
+    return normalized ? normalized.split(/\s+/).filter(Boolean) : [];
+  }, [query]);
+
+  const { sets: matchedSets, cards: matchedCards } = useMemo(
+    () => querySearchIndex(index, query, allowedFolderSlugs),
+    [index, query, allowedFolderSlugs],
   );
+
+  const visibleCards = useMemo(
+    () => matchedCards.slice(0, cardLimit),
+    [matchedCards, cardLimit],
+  );
+  const remainingCards = matchedCards.length - visibleCards.length;
 
   const selected =
     sets.find((set) => set.id === selectedId) ??
-    matchedSets[0] ??
+    matchedSets[0]?.set ??
     matchedCards[0]?.set ??
     null;
 
-  function updateQuery(value: string) {
-    const next = new URLSearchParams(params.toString());
-    if (value) {
-      next.set("q", value);
-    } else {
-      next.delete("q");
-    }
-    const search = next.toString();
-    router.replace(search ? `/dashboard/search?${search}` : "/dashboard/search", { scroll: false });
+  function handleQueryChange(value: string) {
+    setQuery(value);
+    setCardLimit(INITIAL_CARD_LIMIT);
   }
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const field = document.getElementById("search-q");
+      const field = inputRef.current;
       if (event.key === "/" && document.activeElement !== field) {
         event.preventDefault();
         field?.focus();
       }
       if (event.key === "Escape" && document.activeElement === field) {
-        updateQuery("");
+        setQuery("");
+        setCardLimit(INITIAL_CARD_LIMIT);
       }
     };
 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, []);
+
+  const hasQuery = tokens.length > 0;
 
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:gap-6">
@@ -133,40 +213,44 @@ export function SearchScreen({ sets }: { sets: SearchSet[] }) {
           <span className="sr-only">{t("label")}</span>
           <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-faint" />
           <input
+            ref={inputRef}
             id="search-q"
             type="search"
             value={query}
-            onChange={(event) => updateQuery(event.target.value)}
+            onChange={(event) => handleQueryChange(event.target.value)}
             placeholder={t("placeholder")}
             aria-label={t("label")}
             autoFocus
             className="!h-14 !rounded-xl !pr-12 !pl-11 !text-lg"
           />
         </label>
-        {folders.length > 0 ? (
+        {folderEntries.length > 0 ? (
           <div className="mt-3 flex flex-wrap gap-1.5">
-            {folders.map((title) => {
-              const selectedFolder = folder === title;
+            {folderEntries.map(({ folder, pathLabel }) => {
+              const selectedFolder = folderSlug === folder.slug;
               return (
                 <button
-                  key={title}
+                  key={folder.slug}
                   type="button"
                   aria-pressed={selectedFolder}
-                  onClick={() => setFolder(selectedFolder ? null : title)}
+                  onClick={() => {
+                    setFolderSlug(selectedFolder ? null : folder.slug);
+                    setCardLimit(INITIAL_CARD_LIMIT);
+                  }}
                   className={
                     selectedFolder
                       ? "h-7 rounded-full border border-mint/50 bg-mint/10 px-2.5 text-xs text-ink"
                       : "h-7 rounded-full border border-line px-2.5 text-xs text-muted hover:text-ink"
                   }
                 >
-                  {title}
+                  {pathLabel}
                 </button>
               );
             })}
           </div>
         ) : null}
-        {!needle ? <p className="mt-4 text-sm text-muted">{t("hint")}</p> : null}
-        {needle && matchedSets.length === 0 && matchedCards.length === 0 ? (
+        {!hasQuery ? <p className="mt-4 text-sm text-muted">{t("hint")}</p> : null}
+        {hasQuery && matchedSets.length === 0 && matchedCards.length === 0 ? (
           <p className="mt-4 text-sm text-muted">{t("empty", { query: query.trim() })}</p>
         ) : null}
 
@@ -176,7 +260,7 @@ export function SearchScreen({ sets }: { sets: SearchSet[] }) {
               {t("sets")} · {matchedSets.length}
             </h2>
             <ul className="mt-2 overflow-hidden rounded-xl border border-line bg-surface">
-              {matchedSets.map((set) => (
+              {matchedSets.map(({ set }) => (
                 <li key={set.id} className="border-b border-line last:border-b-0">
                   <a
                     href={set.href}
@@ -185,11 +269,11 @@ export function SearchScreen({ sets }: { sets: SearchSet[] }) {
                     className="block px-4 py-3 hover:bg-raised"
                   >
                     <p className="font-medium tracking-tight">
-                      <Highlight text={set.title} query={query} />
+                      <Highlight text={set.title} tokens={tokens} />
                     </p>
                     {set.description ? (
                       <p className="mt-1 line-clamp-2 text-sm text-muted">
-                        <Highlight text={set.description} query={query} />
+                        <Highlight text={set.description} tokens={tokens} />
                       </p>
                     ) : null}
                     <p className="mt-2 font-mono text-[11px] text-faint">
@@ -209,33 +293,42 @@ export function SearchScreen({ sets }: { sets: SearchSet[] }) {
               {t("cards")} · {matchedCards.length}
             </h2>
             <ul className="mt-2 overflow-hidden rounded-xl border border-line bg-surface">
-              {matchedCards.map((card) => (
+              {visibleCards.map(({ card, set }) => (
                 <li key={card.id} className="border-b border-line last:border-b-0">
                   <a
-                    href={`${card.set.href}#${card.id}`}
-                    onMouseEnter={() => setSelectedId(card.set.id)}
-                    onFocus={() => setSelectedId(card.set.id)}
+                    href={`${set.href}#${card.id}`}
+                    onMouseEnter={() => setSelectedId(set.id)}
+                    onFocus={() => setSelectedId(set.id)}
                     className="block px-4 py-3 hover:bg-raised"
                   >
                     <p className="font-medium tracking-tight">
-                      <Highlight text={card.term} query={query} />
+                      <Highlight text={card.term} tokens={tokens} />
                     </p>
                     <p className="mt-1 text-sm text-muted">
-                      <Highlight text={card.definition} query={query} />
+                      <Highlight text={card.definition} tokens={tokens} />
                     </p>
                     <p className="mt-2 font-mono text-[11px] text-faint">
-                      {t("inSet", { set: card.set.title })}
-                      {card.set.folderTitle ? ` · ${card.set.folderTitle}` : ""}
+                      {t("inSet", { set: set.title })}
+                      {set.folderTitle ? ` · ${set.folderTitle}` : ""}
                     </p>
                   </a>
                 </li>
               ))}
             </ul>
+            {remainingCards > 0 ? (
+              <button
+                type="button"
+                onClick={() => setCardLimit((limit) => limit + CARD_PAGE_SIZE)}
+                className="mt-3 inline-flex h-9 items-center rounded-md border border-line bg-surface px-3 text-sm text-muted hover:bg-raised hover:text-ink"
+              >
+                {t("showMore", { count: Math.min(remainingCards, CARD_PAGE_SIZE) })}
+              </button>
+            ) : null}
           </section>
         ) : null}
       </div>
 
-      {selected && needle ? (
+      {selected && hasQuery ? (
         <aside className="sticky top-24 mt-6 hidden rounded-xl border border-line bg-surface p-4 lg:mt-0 lg:block">
           {selected.folderTitle ? (
             <p className="font-mono text-[11px] text-faint">{selected.folderTitle}</p>

@@ -29,8 +29,7 @@
     "progress": "Progress",
     "settings": "Settings",
     "profile": "Profile",
-    "subjects": "Subjects",
-    "newSubject": "New subject",
+    "folders": "Folders",
     "searchPlaceholder": "Search words, notes, code…",
     "newItem": "New item",
     "newFlashcardSet": "New flashcard set",
@@ -47,9 +46,12 @@
     "create": "Create",
     "folderName": "Folder name",
     "folderPlaceholder": "Name your folder",
+    "parentFolder": "Parent folder",
+    "noParentFolder": "None (top level)",
+    "addSubfolder": "Add subfolder",
     "account": "Account",
-    "noSubjects": "No subjects yet",
-    "noSubjectsBody": "Folders you add show up here.",
+    "noFolders": "No folders yet",
+    "noFoldersBody": "Folders you add show up here.",
     "study": "Study",
     "editSet": "Edit set",
     "set": "Set"
@@ -128,7 +130,7 @@
   },
   "LibraryPage": {
     "title": "Library",
-    "eyebrow": "subjects → sets → cards",
+    "eyebrow": "folders → sets → cards",
     "tabs": {
       "flashcards": "Flashcards",
       "notes": "Notes",
@@ -171,6 +173,7 @@
     "deleteNote": "Delete note",
     "confirmDeleteNote": "Delete note “{title}”? This cannot be undone.",
     "newFolder": "New folder",
+    "addSubfolder": "Add subfolder",
     "newSet": "New set",
     "foldersMenu": "Folders",
     "noFoldersYet": "Create a folder to file this set",
@@ -246,7 +249,8 @@
     "study": "Study",
     "open": "Open",
     "terms": "{count, plural, one {# term} other {# terms}}",
-    "inSet": "in {set}"
+    "inSet": "in {set}",
+    "showMore": "Show {count} more"
   },
   "Auth": {
     "login": {
@@ -370,7 +374,7 @@
     "titlePlaceholder": "Name this set",
     "description": "Description",
     "descriptionPlaceholder": "What this set is for",
-    "subject": "Subject",
+    "folder": "Folder",
     "noFolder": "No folder",
     "languages": "Language pair",
     "from": "From",
@@ -515,6 +519,12 @@
       "account": "Account",
       "connections": "Connections"
     },
+    "avatarTitle": "Avatar",
+    "avatarBody": "Shown in the sidebar and account menu. Pulled from Google when you sign in with Google.",
+    "avatarUpload": "Upload photo",
+    "avatarUseGoogle": "Use Google photo",
+    "avatarRemove": "Remove",
+    "avatarHint": "PNG, JPG, WebP, or GIF up to 2 MB.",
     "profileTitle": "Profile",
     "profileBody": "How your name appears in Kernel.",
     "displayName": "Name",
@@ -554,7 +564,10 @@
       "sameLanguage": "Pick two different languages.",
       "current": "That current password does not match.",
       "next": "Use at least 6 characters.",
-      "save": "The password could not be saved."
+      "save": "The password could not be saved.",
+      "avatarType": "Choose a PNG, JPG, WebP, or GIF image.",
+      "avatarSize": "Image must be 2 MB or smaller.",
+      "avatarUpload": "The avatar could not be updated."
     },
     "connectionsTitle": "Connections",
     "connectionsBody": "Let ChatGPT or another agent work with your Kernel library.",

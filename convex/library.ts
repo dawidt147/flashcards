@@ -54,8 +54,11 @@ export const getAuthorLibrary = query({
 
     return {
       folders: folders.map((folder) => ({
+        id: folder._id,
         slug: folder.slug,
         title: folder.title,
+        parentId: folder.parentId ?? null,
+        parentSlug: folder.parentId ? (folderSlugById.get(folder.parentId) ?? null) : null,
       })),
       sets,
     };

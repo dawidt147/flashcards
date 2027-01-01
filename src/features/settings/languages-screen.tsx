@@ -94,7 +94,11 @@ function LanguageSelect({
   polish: string;
 }) {
   return (
-    <select value={value} onChange={(event) => onChange(event.target.value as Language)}>
+    <select
+      value={value}
+      onChange={(event) => onChange(event.target.value as Language)}
+      className="bg-bg"
+    >
       <option value="english">{english}</option>
       <option value="polish">{polish}</option>
     </select>

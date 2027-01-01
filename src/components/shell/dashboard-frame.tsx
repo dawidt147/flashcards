@@ -30,7 +30,7 @@ export function DashboardFrame({ folders, user, children }: DashboardFrameProps)
       <AppShell folders={folders} user={user}>
         {children}
       </AppShell>
-      <Modals />
+      <Modals folders={folders} />
     </>
   );
 }

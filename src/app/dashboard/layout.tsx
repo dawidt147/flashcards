@@ -24,6 +24,9 @@ export default async function DashboardLayout({
         name: profile?.displayName ?? session?.user?.name,
         email: session?.user?.email,
         subtitle: profile?.subtitle,
+        avatarUrl:
+          profile?.avatarUrl ??
+          (profile?.avatarSource === "initials" ? null : session?.user?.image),
       }}
     >
       {children}

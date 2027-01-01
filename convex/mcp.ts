@@ -25,7 +25,7 @@ const setResult = v.object({
   description: v.string(),
   slug: v.string(),
   permalink: v.string(),
-  subjectSlug: v.union(v.string(), v.null()),
+  folderSlug: v.union(v.string(), v.null()),
   termLanguage: v.union(languageName, v.null()),
   definitionLanguage: v.union(languageName, v.null()),
   cards: v.array(cardResult),
@@ -46,11 +46,12 @@ const noteResult = v.object({
   ),
 });
 
-const subjectResult = v.object({
+const folderResult = v.object({
   id: v.string(),
   slug: v.string(),
   title: v.string(),
   description: v.string(),
+  parentSlug: v.union(v.string(), v.null()),
 });
 
 const cardInput = v.object({
@@ -66,12 +67,12 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
   title: "Kernel",
   version: "1.0.0",
   instructions:
-    "Kernel is a bilingual study app. Lessons are notes and flashcard sets. Subjects are folders. Use list_library or search_library to find ids before editing. When polishing a set, call get_set first and keep each card's id so review history stays attached. Read analytics with get_progress, get_due_queue, and get_set_review_stats. This connection cannot delete content or record study grades.",
+    "Kernel is a bilingual study app. Lessons are notes and flashcard sets organized into folders. Use list_library or search_library to find ids before editing. When polishing a set, call get_set first and keep each card's id so review history stays attached. Read analytics with get_progress, get_due_queue, and get_set_review_stats. This connection cannot delete content or record study grades.",
   consentUrl: process.env.MCP_CONSENT_URL ?? "http://localhost:3000/connect",
   clientMetadataDocumentHosts: ["chatgpt.com"],
   scopes: {
-    "library:read": "See your subjects, sets, notes, and profile",
-    "library:write": "Create and edit your subjects, sets, and notes",
+    "library:read": "See your folders, sets, notes, and profile",
+    "library:write": "Create and edit your folders, sets, and notes",
     "analytics:read": "See your review progress, due cards, and set stats",
   },
   tools: {
@@ -92,17 +93,17 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
     }),
     list_library: tool({
       description:
-        "List the user's subjects, flashcard sets, and notes with ids. Use this before editing when you need an overview of the library.",
+        "List the user's folders, flashcard sets, and notes with ids. Use this before editing when you need an overview of the library.",
       args: {},
       returns: v.object({
-        subjects: v.array(subjectResult),
+        folders: v.array(folderResult),
         sets: v.array(
           v.object({
             id: v.string(),
             title: v.string(),
             description: v.string(),
             termCount: v.number(),
-            subjectSlug: v.union(v.string(), v.null()),
+            folderSlug: v.union(v.string(), v.null()),
           }),
         ),
         notes: v.array(
@@ -119,15 +120,16 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
       handler: async (ctx, _args, user) =>
         await ctx.runQuery(internal.agentLibrary.listLibrary, { user }),
     }),
-    get_subject: tool({
+    get_folder: tool({
       description:
-        "Get one subject (folder) and the flashcard sets filed in it. Pass the subject id from list_library or search_library.",
-      args: { subjectId: v.string() },
+        "Get one folder and the flashcard sets filed in it. Pass the folder id from list_library or search_library.",
+      args: { folderId: v.string() },
       returns: v.object({
         id: v.string(),
         slug: v.string(),
         title: v.string(),
         description: v.string(),
+        parentSlug: v.union(v.string(), v.null()),
         sets: v.array(
           v.object({
             id: v.string(),
@@ -139,7 +141,7 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
       annotations: { readOnlyHint: true, openWorldHint: false },
       scope: "library:read",
       handler: async (ctx, args, user) =>
-        await ctx.runQuery(internal.agentLibrary.getSubject, { user, ...args }),
+        await ctx.runQuery(internal.agentLibrary.getFolder, { user, ...args }),
     }),
     get_set: tool({
       description:
@@ -163,7 +165,7 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
     }),
     search_library: tool({
       description:
-        "Search the user's subjects, sets, cards, and notes by text. Returns ids the other tools accept. Limit defaults to 20 and cannot exceed 50.",
+        "Search the user's folders, sets, cards, and notes by text. Returns ids the other tools accept. Limit defaults to 20 and cannot exceed 50.",
       args: { query: v.string(), limit: v.optional(v.number()) },
       returns: v.object({
         results: v.array(
@@ -171,7 +173,7 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
             kind: v.union(
               v.literal("set"),
               v.literal("note"),
-              v.literal("subject"),
+              v.literal("folder"),
               v.literal("card"),
             ),
             id: v.string(),
@@ -283,10 +285,15 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
       handler: async (ctx, args, user) =>
         await ctx.runQuery(internal.agentLibrary.getSetReviewStats, { user, ...args }),
     }),
-    create_subject: tool({
-      description: "Create a subject (folder) for organizing flashcard sets.",
-      args: { title: v.string(), description: v.optional(v.string()) },
-      returns: subjectResult,
+    create_folder: tool({
+      description:
+        "Create a folder for organizing flashcard sets. Pass parentSlug to nest it inside an existing folder.",
+      args: {
+        title: v.string(),
+        description: v.optional(v.string()),
+        parentSlug: v.optional(v.union(v.string(), v.null())),
+      },
+      returns: folderResult,
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -295,17 +302,18 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
       },
       scope: "library:write",
       handler: async (ctx, args, user) =>
-        await ctx.runMutation(internal.agentLibrary.createSubject, { user, ...args }),
+        await ctx.runMutation(internal.agentLibrary.createFolder, { user, ...args }),
     }),
-    update_subject: tool({
+    update_folder: tool({
       description:
-        "Rename a subject or change its description. The slug stays the same so existing set links keep working.",
+        "Rename a folder, change its description, or move it under another folder (pass parentSlug or null for top level). The slug stays the same so existing set links keep working.",
       args: {
-        subjectId: v.string(),
+        folderId: v.string(),
         title: v.optional(v.string()),
         description: v.optional(v.string()),
+        parentSlug: v.optional(v.union(v.string(), v.null())),
       },
-      returns: subjectResult,
+      returns: folderResult,
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -314,17 +322,17 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
       },
       scope: "library:write",
       handler: async (ctx, args, user) =>
-        await ctx.runMutation(internal.agentLibrary.updateSubject, { user, ...args }),
+        await ctx.runMutation(internal.agentLibrary.updateFolder, { user, ...args }),
     }),
     create_set: tool({
       description:
-        "Create a flashcard set with cards. Optionally file it in a subject by slug. Languages default to the user's learning pair.",
+        "Create a flashcard set with cards. Optionally file it in a folder by slug. Languages default to the user's learning pair.",
       args: {
         title: v.string(),
         description: v.optional(v.string()),
         termLanguage: v.optional(languageName),
         definitionLanguage: v.optional(languageName),
-        subjectSlug: v.optional(v.union(v.string(), v.null())),
+        folderSlug: v.optional(v.union(v.string(), v.null())),
         cards: v.array(cardInput),
       },
       returns: setResult,
@@ -347,7 +355,7 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
         description: v.optional(v.string()),
         termLanguage: v.optional(languageName),
         definitionLanguage: v.optional(languageName),
-        subjectSlug: v.optional(v.union(v.string(), v.null())),
+        folderSlug: v.optional(v.union(v.string(), v.null())),
         cards: v.optional(v.array(cardInput)),
       },
       returns: setResult,
@@ -361,17 +369,17 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
       handler: async (ctx, args, user) =>
         await ctx.runMutation(internal.agentLibrary.updateSet, { user, ...args }),
     }),
-    move_set_to_subject: tool({
+    move_set_to_folder: tool({
       description:
-        "File a set in a subject, or pass null for subjectSlug to remove it from its current subject. This does not delete the set.",
+        "File a set in a folder, or pass null for folderSlug to remove it from its current folder. This does not delete the set.",
       args: {
         setId: v.string(),
-        subjectSlug: v.union(v.string(), v.null()),
+        folderSlug: v.union(v.string(), v.null()),
       },
       returns: v.object({
         setId: v.string(),
         title: v.string(),
-        subjectSlug: v.union(v.string(), v.null()),
+        folderSlug: v.union(v.string(), v.null()),
       }),
       annotations: {
         readOnlyHint: false,
@@ -381,7 +389,7 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
       },
       scope: "library:write",
       handler: async (ctx, args, user) =>
-        await ctx.runMutation(internal.agentLibrary.moveSetToSubject, { user, ...args }),
+        await ctx.runMutation(internal.agentLibrary.moveSetToFolder, { user, ...args }),
     }),
     create_note: tool({
       description:

@@ -4,6 +4,7 @@ import { signOut } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { displayName, initial, type ShellUser } from "@/components/shell/model";
 import { useIsMobile } from "@/components/shell/use-is-mobile";
 
@@ -32,9 +33,7 @@ export function AccountSheet({ open, user, onClose }: AccountSheetProps) {
         onClose={onClose}
       >
         <div className="flex items-center gap-3 px-4 pb-4">
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-raised text-sm font-semibold">
-            {initial(user)}
-          </span>
+          <UserAvatar src={user.avatarUrl} monogram={initial(user)} alt={name} size="md" />
           <div className="min-w-0">
             <p className="truncate font-medium">{name}</p>
             {user.subtitle ? (

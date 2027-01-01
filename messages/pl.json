@@ -29,8 +29,7 @@
     "progress": "Postęp",
     "settings": "Ustawienia",
     "profile": "Profil",
-    "subjects": "Tematy",
-    "newSubject": "Nowy temat",
+    "folders": "Foldery",
     "searchPlaceholder": "Szukaj słów, notatek, kodu…",
     "newItem": "Nowy element",
     "newFlashcardSet": "Nowy zestaw fiszek",
@@ -47,9 +46,12 @@
     "create": "Utwórz",
     "folderName": "Nazwa folderu",
     "folderPlaceholder": "Nazwij folder",
+    "parentFolder": "Folder nadrzędny",
+    "noParentFolder": "Brak (poziom główny)",
+    "addSubfolder": "Dodaj podfolder",
     "account": "Konto",
-    "noSubjects": "Nie masz jeszcze tematów",
-    "noSubjectsBody": "Dodane foldery pojawią się tutaj.",
+    "noFolders": "Nie masz jeszcze folderów",
+    "noFoldersBody": "Dodane foldery pojawią się tutaj.",
     "study": "Nauka",
     "editSet": "Edycja zestawu",
     "set": "Zestaw"
@@ -128,7 +130,7 @@
   },
   "LibraryPage": {
     "title": "Biblioteka",
-    "eyebrow": "tematy → zestawy → fiszki",
+    "eyebrow": "foldery → zestawy → fiszki",
     "tabs": {
       "flashcards": "Fiszki",
       "notes": "Notatki",
@@ -171,6 +173,7 @@
     "deleteNote": "Usuń notatkę",
     "confirmDeleteNote": "Usunąć notatkę „{title}”? Tej operacji nie można cofnąć.",
     "newFolder": "Nowy folder",
+    "addSubfolder": "Dodaj podfolder",
     "newSet": "Nowy zestaw",
     "foldersMenu": "Foldery",
     "noFoldersYet": "Utwórz folder, żeby dodać ten zestaw",
@@ -246,7 +249,8 @@
     "study": "Ucz się",
     "open": "Otwórz",
     "terms": "{count, plural, one {# pojęcie} few {# pojęcia} many {# pojęć} other {# pojęcia}}",
-    "inSet": "w {set}"
+    "inSet": "w {set}",
+    "showMore": "Pokaż jeszcze {count}"
   },
   "Auth": {
     "login": {
@@ -370,7 +374,7 @@
     "titlePlaceholder": "Nazwa zestawu",
     "description": "Opis",
     "descriptionPlaceholder": "Do czego służy ten zestaw",
-    "subject": "Temat",
+    "folder": "Folder",
     "noFolder": "Bez folderu",
     "languages": "Para języków",
     "from": "Z języka",
@@ -515,6 +519,12 @@
       "account": "Konto",
       "connections": "Połączenia"
     },
+    "avatarTitle": "Awatar",
+    "avatarBody": "Widoczny w panelu bocznym i menu konta. Pobierany z Google przy logowaniu przez Google.",
+    "avatarUpload": "Wgraj zdjęcie",
+    "avatarUseGoogle": "Użyj zdjęcia z Google",
+    "avatarRemove": "Usuń",
+    "avatarHint": "PNG, JPG, WebP lub GIF do 2 MB.",
     "profileTitle": "Profil",
     "profileBody": "Jak Twoje imię wygląda w Kernel.",
     "displayName": "Imię",
@@ -554,7 +564,10 @@
       "sameLanguage": "Wybierz dwa różne języki.",
       "current": "Obecne hasło się nie zgadza.",
       "next": "Użyj co najmniej 6 znaków.",
-      "save": "Nie udało się zapisać hasła."
+      "save": "Nie udało się zapisać hasła.",
+      "avatarType": "Wybierz obraz PNG, JPG, WebP lub GIF.",
+      "avatarSize": "Obraz może mieć maksymalnie 2 MB.",
+      "avatarUpload": "Nie udało się zaktualizować awatara."
     },
     "connectionsTitle": "Połączenia",
     "connectionsBody": "Pozwól ChatGPT albo innemu agentowi pracować z Twoją biblioteką Kernel.",

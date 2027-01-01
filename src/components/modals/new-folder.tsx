@@ -1,22 +1,33 @@
 "use client";
 
 import Form from "next/form";
-import { useActionState, useEffect, startTransition, useId } from "react";
+import { useActionState, useEffect, useId, useState, startTransition } from "react";
 import { useTranslations } from "next-intl";
 import { CircleAlert } from "lucide-react";
 import { createFolder } from "@/lib/actions/taxonomies";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { TextField } from "@/components/ui/text-field";
+import { flattenFolderTree } from "@/lib/folders/tree";
+import type { Folder } from "@/types/interfaces";
 
 type ModalNewFolderProps = {
+  folders: Folder[];
+  defaultParentSlug?: string | null;
   onClose: () => void;
 };
 
-const ModalNewFolder = ({ onClose }: ModalNewFolderProps) => {
+const ModalNewFolder = ({
+  folders,
+  defaultParentSlug = null,
+  onClose,
+}: ModalNewFolderProps) => {
   const t = useTranslations("Shell");
   const titleId = useId();
+  const parentId = useId();
+  const [parentSlug, setParentSlug] = useState(defaultParentSlug ?? "");
   const [state, formAction, isPending] = useActionState(createFolder, undefined);
+  const flatFolders = flattenFolderTree(folders).filter((item) => item.depth < 4);
 
   useEffect(() => {
     if (state?.success) {
@@ -28,6 +39,7 @@ const ModalNewFolder = ({ onClose }: ModalNewFolderProps) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     formData.set("description", "");
+    formData.set("parentSlug", parentSlug);
 
     startTransition(() => {
       formAction(formData);
@@ -45,6 +57,25 @@ const ModalNewFolder = ({ onClose }: ModalNewFolderProps) => {
           autoFocus
           required
         />
+        {flatFolders.length > 0 ? (
+          <label htmlFor={parentId} className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium">{t("parentFolder")}</span>
+            <select
+              id={parentId}
+              name="parentSlug"
+              value={parentSlug}
+              onChange={(event) => setParentSlug(event.target.value)}
+              className="bg-bg"
+            >
+              <option value="">{t("noParentFolder")}</option>
+              {flatFolders.map((item) => (
+                <option key={item.folder.slug} value={item.folder.slug}>
+                  {item.pathLabel}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         {state?.error ? (
           <p className="flex items-center gap-2 text-sm text-rose">
             <CircleAlert className="h-4 w-4 shrink-0" />

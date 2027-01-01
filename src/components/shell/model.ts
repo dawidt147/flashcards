@@ -2,6 +2,7 @@ export type ShellUser = {
   name?: string | null;
   email?: string | null;
   subtitle?: string | null;
+  avatarUrl?: string | null;
 };
 
 export type ShellSection =
@@ -18,7 +19,7 @@ export type ShellSection =
   | "note"
   | "settings";
 
-export const subjectColors = [
+export const folderColors = [
   "bg-mint",
   "bg-cyan",
   "bg-violet",

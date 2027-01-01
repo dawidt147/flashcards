@@ -3,9 +3,14 @@
 import { createContext, useCallback, useContext, useState, ReactNode } from "react";
 
 type ModalId = "new-folder" | null;
+type ModalOptions = {
+  parentSlug?: string | null;
+};
+
 type ModalContextValue = {
   activeModal: ModalId;
-  openModal: (id: NonNullable<ModalId>) => void;
+  modalOptions: ModalOptions;
+  openModal: (id: NonNullable<ModalId>, options?: ModalOptions) => void;
   closeModal: () => void;
 };
 
@@ -13,15 +18,23 @@ const ModalContext = createContext<ModalContextValue | null>(null);
 
 export function ModalProvider({ children }: { children: ReactNode }) {
   const [activeModal, setActiveModal] = useState<ModalId>(null);
+  const [modalOptions, setModalOptions] = useState<ModalOptions>({});
 
   const openModal = useCallback(
-    (id: NonNullable<ModalId>) => setActiveModal(id),
+    (id: NonNullable<ModalId>, options?: ModalOptions) => {
+      setModalOptions(options ?? {});
+      setActiveModal(id);
+    },
     [],
   );
-  const closeModal = useCallback(() => setActiveModal(null), []);
+  const closeModal = useCallback(() => {
+    setActiveModal(null);
+    setModalOptions({});
+  }, []);
 
   const value = {
     activeModal,
+    modalOptions,
     openModal,
     closeModal,
   };

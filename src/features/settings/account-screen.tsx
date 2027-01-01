@@ -54,6 +54,7 @@ export function AccountScreen({ email, source }: { email: string; source: string
                 type="password"
                 value={currentPassword}
                 autoComplete="current-password"
+                className="bg-bg"
                 onChange={(event) => {
                   setSaved(false);
                   setCurrentPassword(event.target.value);
@@ -66,6 +67,7 @@ export function AccountScreen({ email, source }: { email: string; source: string
                 type="password"
                 value={nextPassword}
                 autoComplete="new-password"
+                className="bg-bg"
                 onChange={(event) => {
                   setSaved(false);
                   setNextPassword(event.target.value);

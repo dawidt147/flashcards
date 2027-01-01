@@ -1,5 +1,38 @@
-import { query, mutation } from "./_generated/server";
+import { query, mutation, type MutationCtx } from "./_generated/server";
+import type { Doc, Id } from "./_generated/dataModel";
 import { v } from "convex/values";
+
+const MAX_FOLDER_DEPTH = 5;
+
+async function validateParent(
+  ctx: MutationCtx,
+  authorId: Id<"users">,
+  type: string,
+  parentId: Id<"taxonomies">,
+  selfId?: Id<"taxonomies">,
+) {
+  let depth = 1;
+  let cursor: Id<"taxonomies"> | undefined = parentId;
+  const seen = new Set<string>(selfId ? [selfId] : []);
+
+  while (cursor) {
+    if (seen.has(cursor)) {
+      throw new Error("A folder cannot be placed inside itself or its subfolder.");
+    }
+    seen.add(cursor);
+
+    const node: Doc<"taxonomies"> | null = await ctx.db.get("taxonomies", cursor);
+    if (!node || node.authorId !== authorId || node.type !== type) {
+      throw new Error("Parent folder not found.");
+    }
+
+    depth += 1;
+    if (depth > MAX_FOLDER_DEPTH) {
+      throw new Error(`Folders can be nested at most ${MAX_FOLDER_DEPTH} levels deep.`);
+    }
+    cursor = node.parentId;
+  }
+}
 
 export const createTaxonomy = mutation({
   args: {
@@ -8,15 +41,42 @@ export const createTaxonomy = mutation({
     slug: v.string(),
     title: v.string(),
     description: v.string(),
+    parentId: v.optional(v.id("taxonomies")),
   },
   handler: async (ctx, args) => {
+    if (args.parentId) {
+      await validateParent(ctx, args.authorId, args.type, args.parentId);
+    }
+
     return await ctx.db.insert("taxonomies", {
       authorId: args.authorId,
       type: args.type,
       slug: args.slug,
       title: args.title,
       description: args.description,
+      ...(args.parentId ? { parentId: args.parentId } : {}),
     });
+  },
+});
+
+export const updateTaxonomyParent = mutation({
+  args: {
+    authorId: v.id("users"),
+    taxonomyId: v.id("taxonomies"),
+    parentId: v.union(v.id("taxonomies"), v.null()),
+  },
+  handler: async (ctx, args) => {
+    const folder = await ctx.db.get("taxonomies", args.taxonomyId);
+    if (!folder || folder.authorId !== args.authorId) {
+      throw new Error("Folder not found.");
+    }
+
+    if (args.parentId) {
+      await validateParent(ctx, args.authorId, folder.type, args.parentId, folder._id);
+      await ctx.db.patch("taxonomies", folder._id, { parentId: args.parentId });
+    } else {
+      await ctx.db.patch("taxonomies", folder._id, { parentId: undefined });
+    }
   },
 });
 
@@ -57,6 +117,24 @@ export const removeTaxonomy = mutation({
     taxonomyId: v.id("taxonomies"),
   },
   handler: async (ctx, args) => {
+    const folder = await ctx.db.get("taxonomies", args.taxonomyId);
+    if (!folder) {
+      return;
+    }
+
+    const children = await ctx.db
+      .query("taxonomies")
+      .withIndex("byAuthorIdAndParentId", (q) =>
+        q.eq("authorId", folder.authorId).eq("parentId", folder._id),
+      )
+      .collect();
+
+    for (const child of children) {
+      await ctx.db.patch("taxonomies", child._id, {
+        parentId: folder.parentId,
+      });
+    }
+
     const relationships = await ctx.db
       .query("taxonomyRelationships")
       .withIndex("byTaxonomyId", (q) => q.eq("taxonomyId", args.taxonomyId))
@@ -88,10 +166,6 @@ export const taxonomySlugExists = query({
       )
       .first();
 
-    if (slugExists) {
-      return true;
-    }
-
-    return false;
+    return Boolean(slugExists);
   },
 });

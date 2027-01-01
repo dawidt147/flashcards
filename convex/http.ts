@@ -139,7 +139,7 @@ http.route({
     });
 
     const profile = (await profileRes.json().catch(() => null)) as
-      | { email?: string; email_verified?: boolean }
+      | { email?: string; email_verified?: boolean; picture?: string }
       | null;
 
     if (!profileRes.ok || !profile?.email || !profile.email_verified) {
@@ -152,6 +152,7 @@ http.route({
 
     const userResult = await ctx.runMutation(internal.mobileAuth.upsertGoogleUser, {
       email: profile.email,
+      ...(profile.picture ? { picture: profile.picture } : {}),
     });
 
     if (!userResult.ok) {

@@ -104,21 +104,21 @@ async function ownedNote(
   return note;
 }
 
-async function ownedSubject(
+async function ownedFolder(
   ctx: QueryCtx | MutationCtx,
   userId: Id<"users">,
-  subjectId: string,
+  folderId: string,
 ) {
-  const id = ctx.db.normalizeId("taxonomies", subjectId);
+  const id = ctx.db.normalizeId("taxonomies", folderId);
   if (!id) {
     throw new ConvexError(
-      "No subject with that id. Call list_library to find subject ids.",
+      "No folder with that id. Call list_library to find folder ids.",
     );
   }
   const folder = await ctx.db.get("taxonomies", id);
   if (!folder || folder.authorId !== userId || folder.type !== "folder") {
     throw new ConvexError(
-      "No subject with that id. Call list_library to find subject ids.",
+      "No folder with that id. Call list_library to find folder ids.",
     );
   }
   return folder;
@@ -138,6 +138,42 @@ async function folderBySlug(
 ) {
   const folders = await userFolders(ctx, userId);
   return folders.find((folder) => folder.slug === slug) ?? null;
+}
+
+async function resolveParentFolder(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  parentSlug: string | null,
+  selfId?: Id<"taxonomies">,
+): Promise<{ id: Id<"taxonomies">; slug: string } | null> {
+  if (!parentSlug) {
+    return null;
+  }
+  const parent = await folderBySlug(ctx, userId, parentSlug);
+  if (!parent) {
+    throw new ConvexError(
+      `No folder with slug "${parentSlug}". Call list_library to see folders.`,
+    );
+  }
+  let depth = 1;
+  let cursor: Id<"taxonomies"> | undefined = parent._id;
+  const seen = new Set<string>(selfId ? [selfId] : []);
+  while (cursor) {
+    if (seen.has(cursor)) {
+      throw new ConvexError("A folder cannot be placed inside itself or its subfolder.");
+    }
+    seen.add(cursor);
+    const node: Doc<"taxonomies"> | null = await ctx.db.get("taxonomies", cursor);
+    if (!node || node.authorId !== userId || node.type !== "folder") {
+      throw new ConvexError("Parent folder not found.");
+    }
+    depth += 1;
+    if (depth > 5) {
+      throw new ConvexError("Folders can be nested at most 5 levels deep.");
+    }
+    cursor = node.parentId;
+  }
+  return { id: parent._id, slug: parent.slug };
 }
 
 async function setFolderSlug(
@@ -282,7 +318,7 @@ async function assignFolder(
   const folder = await folderBySlug(ctx, userId, folderSlug);
   if (!folder) {
     throw new ConvexError(
-      `No subject with slug "${folderSlug}". Call list_library to see subjects.`,
+      `No folder with slug "${folderSlug}". Call list_library to see folders.`,
     );
   }
 
@@ -300,13 +336,13 @@ async function uniqueFolderSlug(
 ) {
   const folders = await userFolders(ctx, userId);
   const taken = new Set(folders.map((folder) => folder.slug));
-  let slug = base || "subject";
+  let slug = base || "folder";
   let suffix = 2;
   while (taken.has(slug) && suffix < 50) {
-    slug = `${base || "subject"}-${suffix}`;
+    slug = `${base || "folder"}-${suffix}`;
     suffix += 1;
   }
-  return taken.has(slug) ? `${base || "subject"}-${Date.now()}` : slug;
+  return taken.has(slug) ? `${base || "folder"}-${Date.now()}` : slug;
 }
 
 async function uniqueNoteSlug(
@@ -368,7 +404,7 @@ async function serializeSet(
     description: course.description,
     slug: course.slug,
     permalink: course.permalink,
-    subjectSlug: await setFolderSlug(ctx, course._id, folders),
+    folderSlug: await setFolderSlug(ctx, course._id, folders),
     termLanguage: cards[0]?.termLanguage ?? null,
     definitionLanguage: cards[0]?.definitionLanguage ?? null,
     cards,
@@ -412,12 +448,13 @@ export const getProfile = internalQuery({
 export const listLibrary = internalQuery({
   args: { user: mcpUser },
   returns: v.object({
-    subjects: v.array(
+    folders: v.array(
       v.object({
         id: v.string(),
         slug: v.string(),
         title: v.string(),
         description: v.string(),
+        parentSlug: v.union(v.string(), v.null()),
       }),
     ),
     sets: v.array(
@@ -426,7 +463,7 @@ export const listLibrary = internalQuery({
         title: v.string(),
         description: v.string(),
         termCount: v.number(),
-        subjectSlug: v.union(v.string(), v.null()),
+        folderSlug: v.union(v.string(), v.null()),
       }),
     ),
     notes: v.array(
@@ -467,7 +504,7 @@ export const listLibrary = internalQuery({
         title: course.title,
         description: course.description,
         termCount: cards.length,
-        subjectSlug: await setFolderSlug(ctx, course._id, folders),
+        folderSlug: await setFolderSlug(ctx, course._id, folders),
       });
     }
 
@@ -485,12 +522,14 @@ export const listLibrary = internalQuery({
       });
     }
 
+    const folderSlugById = new Map(folders.map((folder) => [folder._id, folder.slug]));
     return {
-      subjects: folders.map((folder) => ({
+      folders: folders.map((folder) => ({
         id: folder._id,
         slug: folder.slug,
         title: folder.title,
         description: folder.description,
+        parentSlug: folder.parentId ? (folderSlugById.get(folder.parentId) ?? null) : null,
       })),
       sets,
       notes: noteSummaries,
@@ -498,13 +537,14 @@ export const listLibrary = internalQuery({
   },
 });
 
-export const getSubject = internalQuery({
-  args: { user: mcpUser, subjectId: v.string() },
+export const getFolder = internalQuery({
+  args: { user: mcpUser, folderId: v.string() },
   returns: v.object({
     id: v.string(),
     slug: v.string(),
     title: v.string(),
     description: v.string(),
+    parentSlug: v.union(v.string(), v.null()),
     sets: v.array(
       v.object({
         id: v.string(),
@@ -515,7 +555,8 @@ export const getSubject = internalQuery({
   }),
   handler: async (ctx, args) => {
     requireScope(args.user, "library:read");
-    const folder = await ownedSubject(ctx, args.user.userId, args.subjectId);
+    const folder = await ownedFolder(ctx, args.user.userId, args.folderId);
+    const parent = folder.parentId ? await ctx.db.get("taxonomies", folder.parentId) : null;
     const links = await ctx.db
       .query("taxonomyRelationships")
       .withIndex("byTaxonomyId", (q) => q.eq("taxonomyId", folder._id))
@@ -543,6 +584,7 @@ export const getSubject = internalQuery({
       slug: folder.slug,
       title: folder.title,
       description: folder.description,
+      parentSlug: parent?.slug ?? null,
       sets,
     };
   },
@@ -557,7 +599,7 @@ export const getSet = internalQuery({
     description: v.string(),
     slug: v.string(),
     permalink: v.string(),
-    subjectSlug: v.union(v.string(), v.null()),
+    folderSlug: v.union(v.string(), v.null()),
     termLanguage: v.union(languageName, v.null()),
     definitionLanguage: v.union(languageName, v.null()),
     cards: v.array(
@@ -625,7 +667,7 @@ export const searchLibrary = internalQuery({
   returns: v.object({
     results: v.array(
       v.object({
-        kind: v.union(v.literal("set"), v.literal("note"), v.literal("subject"), v.literal("card")),
+        kind: v.union(v.literal("set"), v.literal("note"), v.literal("folder"), v.literal("card")),
         id: v.string(),
         title: v.string(),
         snippet: v.string(),
@@ -656,7 +698,7 @@ export const searchLibrary = internalQuery({
     ]);
 
     const results: Array<{
-      kind: "set" | "note" | "subject" | "card";
+      kind: "set" | "note" | "folder" | "card";
       id: string;
       title: string;
       snippet: string;
@@ -667,7 +709,7 @@ export const searchLibrary = internalQuery({
       if (results.length >= limit) break;
       if (includesQuery(`${folder.title} ${folder.description} ${folder.slug}`, query)) {
         results.push({
-          kind: "subject",
+          kind: "folder",
           id: folder._id,
           title: folder.title,
           snippet: folder.description || folder.slug,
@@ -913,25 +955,31 @@ export const getSetReviewStats = internalQuery({
   },
 });
 
-export const createSubject = internalMutation({
+export const createFolder = internalMutation({
   args: {
     user: mcpUser,
     title: v.string(),
     description: v.optional(v.string()),
+    parentSlug: v.optional(v.union(v.string(), v.null())),
   },
   returns: v.object({
     id: v.string(),
     slug: v.string(),
     title: v.string(),
     description: v.string(),
+    parentSlug: v.union(v.string(), v.null()),
   }),
   handler: async (ctx, args) => {
     requireScope(args.user, "library:write");
     await requireOwnedUser(ctx, args.user.userId);
     const title = args.title.trim();
     if (!title) {
-      throw new ConvexError("Subject title is required.");
+      throw new ConvexError("Folder title is required.");
     }
+    const parent =
+      args.parentSlug !== undefined
+        ? await resolveParentFolder(ctx, args.user.userId, args.parentSlug)
+        : null;
     const slug = await uniqueFolderSlug(ctx, args.user.userId, slugifyTitle(title));
     const description = args.description?.trim() ?? "";
     const id = await ctx.db.insert("taxonomies", {
@@ -940,35 +988,65 @@ export const createSubject = internalMutation({
       slug,
       title,
       description,
+      ...(parent ? { parentId: parent.id } : {}),
     });
-    return { id, slug, title, description };
+    return { id, slug, title, description, parentSlug: parent?.slug ?? null };
   },
 });
 
-export const updateSubject = internalMutation({
+export const updateFolder = internalMutation({
   args: {
     user: mcpUser,
-    subjectId: v.string(),
+    folderId: v.string(),
     title: v.optional(v.string()),
     description: v.optional(v.string()),
+    parentSlug: v.optional(v.union(v.string(), v.null())),
   },
   returns: v.object({
     id: v.string(),
     slug: v.string(),
     title: v.string(),
     description: v.string(),
+    parentSlug: v.union(v.string(), v.null()),
   }),
   handler: async (ctx, args) => {
     requireScope(args.user, "library:write");
-    const folder = await ownedSubject(ctx, args.user.userId, args.subjectId);
+    const folder = await ownedFolder(ctx, args.user.userId, args.folderId);
     const title = args.title !== undefined ? args.title.trim() : folder.title;
     if (!title) {
-      throw new ConvexError("Subject title is required.");
+      throw new ConvexError("Folder title is required.");
     }
     const description =
       args.description !== undefined ? args.description.trim() : folder.description;
-    await ctx.db.patch("taxonomies", folder._id, { title, description });
-    return { id: folder._id, slug: folder.slug, title, description };
+
+    let nextParentId = folder.parentId;
+    let resolvedParentSlug: string | null = null;
+    if (args.parentSlug !== undefined) {
+      const parent = await resolveParentFolder(
+        ctx,
+        args.user.userId,
+        args.parentSlug,
+        folder._id,
+      );
+      nextParentId = parent?.id;
+      resolvedParentSlug = parent?.slug ?? null;
+    } else if (folder.parentId) {
+      const currentParent = await ctx.db.get("taxonomies", folder.parentId);
+      resolvedParentSlug = currentParent?.slug ?? null;
+    }
+
+    await ctx.db.patch("taxonomies", folder._id, {
+      title,
+      description,
+      parentId: nextParentId,
+    });
+    return {
+      id: folder._id,
+      slug: folder.slug,
+      title,
+      description,
+      parentSlug: resolvedParentSlug,
+    };
   },
 });
 
@@ -979,7 +1057,7 @@ export const createSet = internalMutation({
     description: v.optional(v.string()),
     termLanguage: v.optional(languageName),
     definitionLanguage: v.optional(languageName),
-    subjectSlug: v.optional(v.union(v.string(), v.null())),
+    folderSlug: v.optional(v.union(v.string(), v.null())),
     cards: v.array(cardInput),
   },
   returns: v.object({
@@ -989,7 +1067,7 @@ export const createSet = internalMutation({
     description: v.string(),
     slug: v.string(),
     permalink: v.string(),
-    subjectSlug: v.union(v.string(), v.null()),
+    folderSlug: v.union(v.string(), v.null()),
     termLanguage: v.union(languageName, v.null()),
     definitionLanguage: v.union(languageName, v.null()),
     cards: v.array(
@@ -1039,8 +1117,8 @@ export const createSet = internalMutation({
     }
 
     await replaceSetCards(ctx, course, args.cards, termLanguage, definitionLanguage);
-    if (args.subjectSlug !== undefined) {
-      await assignFolder(ctx, args.user.userId, courseId, args.subjectSlug);
+    if (args.folderSlug !== undefined) {
+      await assignFolder(ctx, args.user.userId, courseId, args.folderSlug);
     }
 
     const folders = await userFolders(ctx, args.user.userId);
@@ -1056,7 +1134,7 @@ export const updateSet = internalMutation({
     description: v.optional(v.string()),
     termLanguage: v.optional(languageName),
     definitionLanguage: v.optional(languageName),
-    subjectSlug: v.optional(v.union(v.string(), v.null())),
+    folderSlug: v.optional(v.union(v.string(), v.null())),
     cards: v.optional(v.array(cardInput)),
   },
   returns: v.object({
@@ -1066,7 +1144,7 @@ export const updateSet = internalMutation({
     description: v.string(),
     slug: v.string(),
     permalink: v.string(),
-    subjectSlug: v.union(v.string(), v.null()),
+    folderSlug: v.union(v.string(), v.null()),
     termLanguage: v.union(languageName, v.null()),
     definitionLanguage: v.union(languageName, v.null()),
     cards: v.array(
@@ -1123,8 +1201,8 @@ export const updateSet = internalMutation({
       await replaceSetCards(ctx, course, nextCards, termLanguage, definitionLanguage);
     }
 
-    if (args.subjectSlug !== undefined) {
-      await assignFolder(ctx, args.user.userId, course._id, args.subjectSlug);
+    if (args.folderSlug !== undefined) {
+      await assignFolder(ctx, args.user.userId, course._id, args.folderSlug);
     }
 
     const updated = await ctx.db.get("courses", course._id);
@@ -1136,27 +1214,27 @@ export const updateSet = internalMutation({
   },
 });
 
-export const moveSetToSubject = internalMutation({
+export const moveSetToFolder = internalMutation({
   args: {
     user: mcpUser,
     setId: v.string(),
-    subjectSlug: v.union(v.string(), v.null()),
+    folderSlug: v.union(v.string(), v.null()),
   },
   returns: v.object({
     setId: v.string(),
     title: v.string(),
-    subjectSlug: v.union(v.string(), v.null()),
+    folderSlug: v.union(v.string(), v.null()),
   }),
   handler: async (ctx, args) => {
     requireScope(args.user, "library:write");
     const course = await ownedSet(ctx, args.user.userId, args.setId);
-    const subjectSlug = await assignFolder(
+    const folderSlug = await assignFolder(
       ctx,
       args.user.userId,
       course._id,
-      args.subjectSlug,
+      args.folderSlug,
     );
-    return { setId: course._id, title: course.title, subjectSlug };
+    return { setId: course._id, title: course.title, folderSlug };
   },
 });
 

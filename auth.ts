@@ -14,6 +14,7 @@ import {
   createAccount,
   createPendingAccountWithActivation,
 } from '@/lib/convex/users';
+import { syncGoogleAvatar } from '@/lib/convex/avatars';
 
 const API_ACTIVATE_ACCOUNT_SLUG = '/api/auth/activate/';
 
@@ -85,6 +86,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
 
         const existingUser = await getUserByEmail(profile.email);
+        const picture = typeof profile.picture === "string" ? profile.picture : null;
 
         if (!existingUser) {
           const saltRounds = 10;
@@ -99,6 +101,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           const userId = await createAccount(profile.email, userName, hash, status, source);
 
           if (userId) {
+            if (picture) {
+              await syncGoogleAvatar(userId, picture).catch(() => {});
+            }
             return true;
           }
 
@@ -107,6 +112,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         if (existingUser.status === 'pending') {
           return '/login?activated=oauth-already-pending';
+        }
+
+        if (picture) {
+          await syncGoogleAvatar(existingUser._id, picture).catch(() => {});
         }
 
         return true;

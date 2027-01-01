@@ -9,6 +9,7 @@
  */
 
 import type * as agentLibrary from "../agentLibrary.js";
+import type * as avatars from "../avatars.js";
 import type * as cardData from "../cardData.js";
 import type * as counters from "../counters.js";
 import type * as courses from "../courses.js";
@@ -23,6 +24,7 @@ import type * as notes from "../notes.js";
 import type * as options from "../options.js";
 import type * as reviewSchedule from "../reviewSchedule.js";
 import type * as reviews from "../reviews.js";
+import type * as search from "../search.js";
 import type * as taxonomies from "../taxonomies.js";
 import type * as taxonomyRelationships from "../taxonomyRelationships.js";
 import type * as userMeta from "../userMeta.js";
@@ -36,6 +38,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   agentLibrary: typeof agentLibrary;
+  avatars: typeof avatars;
   cardData: typeof cardData;
   counters: typeof counters;
   courses: typeof courses;
@@ -50,6 +53,7 @@ declare const fullApi: ApiFromModules<{
   options: typeof options;
   reviewSchedule: typeof reviewSchedule;
   reviews: typeof reviews;
+  search: typeof search;
   taxonomies: typeof taxonomies;
   taxonomyRelationships: typeof taxonomyRelationships;
   userMeta: typeof userMeta;

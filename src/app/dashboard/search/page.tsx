@@ -1,40 +1,45 @@
 import { Suspense } from "react";
 import { auth } from "@/root/auth";
-import { SearchScreen, type SearchSet } from "@/features/search/search-screen";
-import { readStoredCards } from "@/lib/flashcards/read";
-import { getFlashcardsByCourseId } from "@/lib/convex/flashcards";
-import { getAuthorLibrary } from "@/lib/convex/library";
+import { SearchScreen } from "@/features/search/search-screen";
+import { getAuthorSearchCorpus } from "@/lib/convex/search";
 import { getUserByEmail } from "@/lib/convex/users";
+import { flattenFolderTree } from "@/lib/folders/tree";
+import type { SearchSet } from "@/lib/search";
+import type { Folder } from "@/types/interfaces";
 
 export default async function SearchPage() {
   const session = await auth();
   const email = session?.user?.email ?? "";
   const user = email ? await getUserByEmail(email) : null;
-  const library = user?._id ? await getAuthorLibrary(user._id) : { folders: [], sets: [] };
-  const folderTitle = new Map(library.folders.map((folder) => [folder.slug, folder.title]));
-  const sets: SearchSet[] = await Promise.all(
-    library.sets.map(async (set) => {
-      const cards = readStoredCards(await getFlashcardsByCourseId(set.id));
-      return {
-        id: set.id,
-        title: set.title,
-        description: set.description,
-        href: set.href,
-        termCount: set.termCount,
-        folderTitle:
-          set.folderSlugs.map((slug) => folderTitle.get(slug)).find((title) => title) ?? null,
-        cards: cards.map((card) => ({
-          id: card.id,
-          term: card.term,
-          definition: card.definition,
-        })),
-      };
-    }),
+  const corpus = user?._id ? await getAuthorSearchCorpus(user._id) : { folders: [], sets: [] };
+
+  const folders: Folder[] = corpus.folders.map((folder) => ({
+    id: folder.id,
+    slug: folder.slug,
+    title: folder.title,
+    parentId: folder.parentId,
+    parentSlug: folder.parentSlug,
+  }));
+
+  const pathBySlug = new Map(
+    flattenFolderTree(folders).map((entry) => [entry.folder.slug, entry.pathLabel]),
   );
+
+  const sets: SearchSet[] = corpus.sets.map((set) => ({
+    id: set.id,
+    title: set.title,
+    description: set.description,
+    href: set.href,
+    termCount: set.termCount,
+    folderSlugs: set.folderSlugs,
+    folderTitle:
+      set.folderSlugs.map((slug) => pathBySlug.get(slug)).find((label) => Boolean(label)) ?? null,
+    cards: set.cards,
+  }));
 
   return (
     <Suspense>
-      <SearchScreen sets={sets} />
+      <SearchScreen sets={sets} folders={folders} />
     </Suspense>
   );
 }

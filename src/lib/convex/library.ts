@@ -3,8 +3,11 @@ import type { Id } from "@/root/convex/_generated/dataModel";
 import { getConvexClient } from "./client";
 
 export type LibraryFolder = {
+  id: Id<"taxonomies">;
   slug: string;
   title: string;
+  parentId: Id<"taxonomies"> | null;
+  parentSlug: string | null;
 };
 
 export type LibrarySet = {

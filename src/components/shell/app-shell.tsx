@@ -73,6 +73,11 @@ export function AppShell({ folders, user, children }: AppShellProps) {
     openModal("new-folder");
   }
 
+  function createSubfolder(parentSlug: string) {
+    setOpenMenu(null);
+    openModal("new-folder", { parentSlug });
+  }
+
   const menuOpen = newItemOpen || accountOpen;
 
   return (
@@ -98,6 +103,7 @@ export function AppShell({ folders, user, children }: AppShellProps) {
             )
           }
           onCreateFolder={createFolder}
+          onCreateSubfolder={createSubfolder}
         />
         <div className="flex min-w-0 flex-1 flex-col">
           <ShellHeader
@@ -119,6 +125,7 @@ export function AppShell({ folders, user, children }: AppShellProps) {
         </div>
         <MobileTabBar
           monogram={initial(user)}
+          avatarUrl={user.avatarUrl}
           accountOpen={accountOpen}
           onToggleAccount={() =>
             setOpenMenu((current) =>

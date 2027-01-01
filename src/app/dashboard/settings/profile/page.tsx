@@ -10,6 +10,12 @@ export default async function ProfileSettingsPage() {
   }
 
   return (
-    <ProfileScreen displayName={account.displayName} userName={account.userName} email={account.email} />
+    <ProfileScreen
+      displayName={account.displayName}
+      userName={account.userName}
+      email={account.email}
+      avatarUrl={account.avatarUrl}
+      googleAvatarUrl={account.googleAvatarUrl}
+    />
   );
 }

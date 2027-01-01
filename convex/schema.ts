@@ -77,9 +77,11 @@ export default defineSchema({
     slug: v.string(),
     title: v.string(),
     description: v.string(),
+    parentId: v.optional(v.id("taxonomies")),
   })
     .index("byAuthorId", ["authorId"])
     .index("byAuthorIdAndType", ["authorId", "type"])
+    .index("byAuthorIdAndParentId", ["authorId", "parentId"])
     .index("bySlug", ["slug"]),
 
   taxonomyRelationships: defineTable({

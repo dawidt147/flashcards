@@ -7,6 +7,11 @@ import { useTranslations } from "next-intl";
 import { FolderPlus, LayoutGrid, List, Search, Trash2 } from "lucide-react";
 import { deleteFolder, deleteSet, setSetInFolder } from "@/lib/actions/library";
 import { deleteUserNote } from "@/lib/actions/notes";
+import {
+  descendantSlugs,
+  flattenFolderTree,
+  folderBreadcrumb,
+} from "@/lib/folders/tree";
 import type { LibraryFolder, LibrarySet } from "@/lib/convex/library";
 import { useModal } from "@/providers/ModalProvider";
 import { Button } from "@/components/ui/button";
@@ -128,11 +133,19 @@ export function LibraryScreen({
     });
   }
 
+  const flatFolders = flattenFolderTree(folders);
+  const pathBySlug = new Map(flatFolders.map((item) => [item.folder.slug, item.pathLabel]));
+  const activeFolderSlugs = folderSlug ? descendantSlugs(folders, folderSlug) : null;
+  const breadcrumb = folderSlug ? folderBreadcrumb(folders, folderSlug) : [];
+
   const needle = normalize(query.trim());
   const visibleSets = sets
     .filter((set) => {
-      if (folderSlug && !isLinked(set, folderSlug)) {
-        return false;
+      if (activeFolderSlugs) {
+        const matchesFolder = [...activeFolderSlugs].some((slug) => isLinked(set, slug));
+        if (!matchesFolder) {
+          return false;
+        }
       }
       if (!needle) {
         return true;
@@ -147,14 +160,24 @@ export function LibraryScreen({
 
   const groups = (
     activeFolder
-      ? [{ folder: activeFolder, items: visibleSets }]
+      ? [
+          ...flatFolders
+            .filter((item) => activeFolderSlugs?.has(item.folder.slug))
+            .map((item) => ({
+              folder: item.folder,
+              label: item.pathLabel,
+              items: visibleSets.filter((set) => isLinked(set, item.folder.slug)),
+            })),
+        ]
       : [
-          ...folders.map((folder) => ({
-            folder,
-            items: visibleSets.filter((set) => isLinked(set, folder.slug)),
+          ...flatFolders.map((item) => ({
+            folder: item.folder,
+            label: item.pathLabel,
+            items: visibleSets.filter((set) => isLinked(set, item.folder.slug)),
           })),
           {
             folder: null as LibraryFolder | null,
+            label: null as string | null,
             items: visibleSets.filter(
               (set) => !folders.some((folder) => isLinked(set, folder.slug)),
             ),
@@ -218,7 +241,7 @@ export function LibraryScreen({
           sets={sets}
           isLinked={isLinked}
           onOpen={selectFolder}
-          onCreate={() => openModal("new-folder")}
+          onCreate={(parentSlug) => openModal("new-folder", parentSlug ? { parentSlug } : undefined)}
           onDelete={(slug) => {
             startTransition(async () => {
               const res = await deleteFolder(slug);
@@ -272,8 +295,10 @@ export function LibraryScreen({
             <FilterChip active={!folderSlug} onClick={() => selectFolder(null)}>
               {t("all")}
             </FilterChip>
-            {folders.map((folder, index) => {
-              const count = sets.filter((set) => isLinked(set, folder.slug)).length;
+            {flatFolders.map((item, index) => {
+              const { folder, pathLabel } = item;
+              const slugs = descendantSlugs(folders, folder.slug);
+              const count = sets.filter((set) => [...slugs].some((slug) => isLinked(set, slug))).length;
               return (
                 <FilterChip
                   key={folder.slug}
@@ -282,16 +307,58 @@ export function LibraryScreen({
                   onClick={() => selectFolder(folder.slug)}
                 >
                   <span className={cn("h-2 w-2 rounded-sm", toneFor(index).dot)} />
-                  {folder.title}
+                  {pathLabel}
                   <span className="font-mono text-[11px] text-faint">{count}</span>
                 </FilterChip>
               );
             })}
           </div>
 
+          {breadcrumb.length > 0 ? (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              <nav aria-label="Folder path" className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                <button
+                  type="button"
+                  onClick={() => selectFolder(null)}
+                  className="hover:text-ink"
+                >
+                  {t("all")}
+                </button>
+                {breadcrumb.map((crumb) => (
+                  <span key={crumb.slug} className="flex items-center gap-1.5">
+                    <span className="text-faint">/</span>
+                    <button
+                      type="button"
+                      onClick={() => selectFolder(crumb.slug)}
+                      className={cn(
+                        crumb.slug === folderSlug ? "font-medium text-ink" : "hover:text-ink",
+                      )}
+                    >
+                      {crumb.title}
+                    </button>
+                  </span>
+                ))}
+              </nav>
+              {activeFolder && breadcrumb.length < 5 ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="h-8 px-2.5 text-xs"
+                  onClick={() => openModal("new-folder", { parentSlug: activeFolder.slug })}
+                >
+                  <FolderPlus className="h-3.5 w-3.5" />
+                  {t("addSubfolder")}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+
           <p className="mt-4 mb-3 font-mono text-[11px] text-faint">
             {activeFolder
-              ? t("summaryInFolder", { count: visibleSets.length, folder: activeFolder.title })
+              ? t("summaryInFolder", {
+                  count: visibleSets.length,
+                  folder: pathBySlug.get(activeFolder.slug) ?? activeFolder.title,
+                })
               : t("sets", { count: visibleSets.length })}
           </p>
 
@@ -331,7 +398,7 @@ export function LibraryScreen({
                   <section key={group.folder?.slug ?? "unfiled"}>
                     <h2 className="mb-3 flex items-center gap-2 font-mono text-[11px] tracking-wider text-faint uppercase">
                       <span className={cn("h-2 w-2 rounded-sm", tone?.dot ?? "bg-faint")} />
-                      {group.folder ? group.folder.title : t("unfiled")}
+                      {group.label ?? (group.folder ? group.folder.title : t("unfiled"))}
                       <span>{group.items.length}</span>
                     </h2>
                     <div
@@ -438,19 +505,20 @@ function FolderList({
   sets: LibrarySet[];
   isLinked: (set: LibrarySet, slug: string) => boolean;
   onOpen: (slug: string) => void;
-  onCreate: () => void;
+  onCreate: (parentSlug?: string) => void;
   onDelete: (slug: string) => void;
 }) {
   const t = useTranslations("LibraryPage");
+  const flatFolders = flattenFolderTree(folders);
 
-  if (folders.length === 0) {
+  if (flatFolders.length === 0) {
     return (
       <div className="mt-6">
         <EmptyState
           title={t("emptyFoldersTitle")}
           body={t("emptyFoldersBody")}
           action={
-            <Button variant="secondary" onClick={onCreate}>
+            <Button variant="secondary" onClick={() => onCreate()}>
               <FolderPlus className="h-3.5 w-3.5" />
               {t("newFolder")}
             </Button>
@@ -461,37 +529,59 @@ function FolderList({
   }
 
   return (
-    <ul className="mt-6 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
-      {folders.map((folder, index) => {
-        const count = sets.filter((set) => isLinked(set, folder.slug)).length;
-        return (
-          <li key={folder.slug} className="flex items-center">
-            <button
-              type="button"
-              onClick={() => onOpen(folder.slug)}
-              className="flex min-h-[64px] min-w-0 flex-1 items-center gap-3 px-4 text-left hover:bg-raised/40"
-            >
-              <span className={cn("h-2.5 w-2.5 shrink-0 rounded-sm", toneFor(index).dot)} />
-              <span className="min-w-0 flex-1 truncate text-[16px] font-medium">{folder.title}</span>
-              <span className="font-mono text-[11px] text-faint">{t("sets", { count })}</span>
-            </button>
-            <button
-              type="button"
-              aria-label={t("deleteFolder")}
-              title={t("deleteFolder")}
-              onClick={() => {
-                if (window.confirm(t("confirmDeleteFolder", { title: folder.title }))) {
-                  onDelete(folder.slug);
-                }
-              }}
-              className="mr-3 grid h-9 w-9 shrink-0 place-items-center rounded-md text-faint hover:bg-rose/10 hover:text-rose"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="mt-5">
+      <div className="mb-3 flex justify-end">
+        <Button type="button" variant="secondary" className="h-9" onClick={() => onCreate()}>
+          <FolderPlus className="h-3.5 w-3.5" />
+          {t("newFolder")}
+        </Button>
+      </div>
+      <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+        {flatFolders.map((item, index) => {
+          const { folder, depth } = item;
+          const slugs = descendantSlugs(folders, folder.slug);
+          const count = sets.filter((set) => [...slugs].some((slug) => isLinked(set, slug))).length;
+          return (
+            <li key={folder.slug} className="flex items-center">
+              <button
+                type="button"
+                onClick={() => onOpen(folder.slug)}
+                style={{ paddingLeft: `${depth * 22 + 16}px` }}
+                className="flex min-h-[60px] min-w-0 flex-1 items-center gap-3 pr-4 text-left hover:bg-raised/40"
+              >
+                <span className={cn("h-2.5 w-2.5 shrink-0 rounded-sm", toneFor(index).dot)} />
+                <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{folder.title}</span>
+                <span className="font-mono text-[11px] text-faint">{t("sets", { count })}</span>
+              </button>
+              {depth < 4 ? (
+                <button
+                  type="button"
+                  aria-label={t("addSubfolder")}
+                  title={t("addSubfolder")}
+                  onClick={() => onCreate(folder.slug)}
+                  className="mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-md text-faint hover:bg-raised hover:text-ink"
+                >
+                  <FolderPlus className="h-4 w-4" />
+                </button>
+              ) : null}
+              <button
+                type="button"
+                aria-label={t("deleteFolder")}
+                title={t("deleteFolder")}
+                onClick={() => {
+                  if (window.confirm(t("confirmDeleteFolder", { title: folder.title }))) {
+                    onDelete(folder.slug);
+                  }
+                }}
+                className="mr-3 grid h-9 w-9 shrink-0 place-items-center rounded-md text-faint hover:bg-rose/10 hover:text-rose"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
@@ -653,18 +743,23 @@ function FolderAssign({
     );
   }
 
+  const flatFolders = flattenFolderTree(folders);
+
   return (
     <details className="relative mt-2">
       <summary className="cursor-pointer text-xs text-muted hover:text-ink">{t("foldersMenu")}</summary>
-      <div className="absolute z-20 mt-1 w-56 rounded-lg border border-line bg-surface p-1 shadow-lg">
-        {folders.map((folder) => (
-          <label key={folder.slug} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-raised">
+      <div className="absolute z-20 mt-1 w-60 rounded-lg border border-line bg-surface p-1 shadow-lg">
+        {flatFolders.map((item) => (
+          <label
+            key={item.folder.slug}
+            className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-raised"
+          >
             <input
               type="checkbox"
-              checked={isLinked(set, folder.slug)}
-              onChange={() => onToggle(set, folder.slug)}
+              checked={isLinked(set, item.folder.slug)}
+              onChange={() => onToggle(set, item.folder.slug)}
             />
-            <span className="truncate">{folder.title}</span>
+            <span className="truncate">{item.pathLabel}</span>
           </label>
         ))}
       </div>

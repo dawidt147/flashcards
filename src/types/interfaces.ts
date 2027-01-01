@@ -88,6 +88,9 @@ export interface Taxonomy {
 }
 
 export interface Folder {
+  id?: string;
   title: string;
   slug: string;
+  parentId?: string | null;
+  parentSlug?: string | null;
 }

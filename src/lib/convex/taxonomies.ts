@@ -8,6 +8,7 @@ export async function createTaxonomy(
   generatedSlug: string,
   title: string,
   description: string,
+  parentId?: Id<"taxonomies">,
 ): Promise<Id<"taxonomies">> {
   const client = getConvexClient();
   const slug = await getUniqueTaxonomySlug(generatedSlug, type, authorId);
@@ -18,6 +19,7 @@ export async function createTaxonomy(
     slug,
     title,
     description,
+    ...(parentId ? { parentId } : {}),
   });
 }
 

@@ -6,15 +6,18 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ChartLine, Layers, LayoutDashboard, Search } from "lucide-react";
 import { cn } from "@/lib/ui/cn";
+import { UserAvatar } from "@/components/ui/user-avatar";
 
 type MobileTabBarProps = {
   monogram: string;
+  avatarUrl?: string | null;
   accountOpen: boolean;
   onToggleAccount: () => void;
 };
 
 export function MobileTabBar({
   monogram,
+  avatarUrl,
   accountOpen,
   onToggleAccount,
 }: MobileTabBarProps) {
@@ -41,9 +44,7 @@ export function MobileTabBar({
             accountOpen ? "text-cyan" : "text-faint",
           )}
         >
-          <span className="grid h-[22px] w-[22px] place-items-center rounded-full bg-raised text-[10px] font-semibold text-ink">
-            {monogram}
-          </span>
+          <UserAvatar src={avatarUrl} monogram={monogram} size="xs" />
           {t("profile")}
         </button>
       </div>
