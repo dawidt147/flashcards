@@ -503,13 +503,14 @@ export function CardImageModal({
           </button>
           <button
             type="button"
+            disabled={!selected && !initialImage}
             onClick={() => {
               onApply(selected);
               onClose();
             }}
-            className="h-9 rounded-lg bg-cyan px-4 text-sm font-semibold text-onaccent hover:brightness-110"
+            className="h-9 rounded-lg bg-cyan px-4 text-sm font-semibold text-onaccent hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {selected ? "Use image" : "Remove image"}
+            {selected ? "Use image" : initialImage ? "Remove image" : "Use image"}
           </button>
         </div>
       </div>

@@ -480,7 +480,7 @@ export function EditorScreen(props: EditorScreenProps) {
                   <span className="text-sm font-medium text-ink">{t("languages")}</span>
                   <div className="mt-1.5 flex items-center gap-2">
                     <select
-                      aria-label={t("termLanguage")}
+                      aria-label={t("from")}
                       value={draft.termLanguage}
                       onChange={(e) =>
                         setDraft((c) => ({ ...c, termLanguage: e.target.value as Language }))
@@ -489,7 +489,7 @@ export function EditorScreen(props: EditorScreenProps) {
                     >
                       {languages.map((lang) => (
                         <option key={lang} value={lang}>
-                          {common(`languages.${lang}`)}
+                          {common(`language.${lang}`)}
                         </option>
                       ))}
                     </select>
@@ -508,7 +508,7 @@ export function EditorScreen(props: EditorScreenProps) {
                       <ArrowLeftRight className="h-4 w-4" />
                     </button>
                     <select
-                      aria-label={t("definitionLanguage")}
+                      aria-label={t("to")}
                       value={draft.definitionLanguage}
                       onChange={(e) =>
                         setDraft((c) => ({
@@ -520,7 +520,7 @@ export function EditorScreen(props: EditorScreenProps) {
                     >
                       {languages.map((lang) => (
                         <option key={lang} value={lang}>
-                          {common(`languages.${lang}`)}
+                          {common(`language.${lang}`)}
                         </option>
                       ))}
                     </select>
@@ -629,7 +629,7 @@ export function EditorScreen(props: EditorScreenProps) {
                     onChange={(e) => setDraft((c) => ({ ...c, withExamples: e.target.checked }))}
                     className="h-3.5 w-3.5 rounded accent-[rgb(var(--cyan))]"
                   />
-                  {t("examples")}
+                  {t("formatExamples")}
                 </label>
                 <button
                   type="button"
@@ -637,7 +637,7 @@ export function EditorScreen(props: EditorScreenProps) {
                   className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-3 text-xs font-medium text-muted hover:bg-raised hover:text-ink"
                 >
                   <FileUp className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{t("import")}</span>
+                  <span className="hidden sm:inline">{t("importButton")}</span>
                 </button>
               </div>
             </div>
