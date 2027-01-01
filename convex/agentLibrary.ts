@@ -55,9 +55,30 @@ const cardInput = v.object({
   definitionExample: v.optional(v.string()),
 });
 
+const noteBlockType = v.union(
+  v.literal("heading"),
+  v.literal("paragraph"),
+  v.literal("quote"),
+  v.literal("code"),
+  v.literal("image"),
+);
+
 const paragraphInput = v.object({
+  type: v.optional(noteBlockType),
+  primary: v.string(),
+  secondary: v.optional(v.string()),
+  language: v.optional(v.string()),
+  imageUrl: v.optional(v.string()),
+  imageCredit: v.optional(v.string()),
+});
+
+const paragraphResult = v.object({
+  type: noteBlockType,
   primary: v.string(),
   secondary: v.string(),
+  language: v.optional(v.string()),
+  imageUrl: v.optional(v.string()),
+  imageCredit: v.optional(v.string()),
 });
 
 type Language = "english" | "polish";
@@ -667,7 +688,8 @@ export const getNote = internalQuery({
     primaryLanguage: languageName,
     secondaryLanguage: languageName,
     folderSlug: v.union(v.string(), v.null()),
-    paragraphs: v.array(paragraphInput),
+    tags: v.array(v.string()),
+    paragraphs: v.array(paragraphResult),
   }),
   handler: async (ctx, args) => {
     requireScope(args.user, "library:read");
@@ -687,9 +709,14 @@ export const getNote = internalQuery({
       primaryLanguage: note.primaryLanguage,
       secondaryLanguage: note.secondaryLanguage,
       folderSlug: folder?.slug ?? null,
+      tags: note.tags ?? [],
       paragraphs: paragraphs.map((paragraph) => ({
+        type: paragraph.type ?? "paragraph",
         primary: paragraph.primary,
         secondary: paragraph.secondary,
+        ...(paragraph.language ? { language: paragraph.language } : {}),
+        ...(paragraph.imageUrl ? { imageUrl: paragraph.imageUrl } : {}),
+        ...(paragraph.imageCredit ? { imageCredit: paragraph.imageCredit } : {}),
       })),
     };
   },
@@ -1310,6 +1337,7 @@ export const createNote = internalMutation({
     primaryLanguage: v.optional(languageName),
     secondaryLanguage: v.optional(languageName),
     folderSlug: v.optional(v.union(v.string(), v.null())),
+    tags: v.optional(v.array(v.string())),
     paragraphs: v.array(paragraphInput),
   },
   returns: v.object({
@@ -1320,7 +1348,8 @@ export const createNote = internalMutation({
     primaryLanguage: languageName,
     secondaryLanguage: languageName,
     folderSlug: v.union(v.string(), v.null()),
-    paragraphs: v.array(paragraphInput),
+    tags: v.array(v.string()),
+    paragraphs: v.array(paragraphResult),
   }),
   handler: async (ctx, args) => {
     requireScope(args.user, "library:write");
@@ -1349,12 +1378,28 @@ export const createNote = internalMutation({
       resolvedFolderSlug = folder.slug;
     }
 
+    const tags = cleanTagsInput(args.tags) ?? [];
+
     const paragraphs = args.paragraphs
-      .map((paragraph) => ({
-        primary: paragraph.primary.trim(),
-        secondary: paragraph.secondary.trim(),
-      }))
-      .filter((paragraph) => paragraph.primary || paragraph.secondary)
+      .map((paragraph) => {
+        const type = paragraph.type ?? "paragraph";
+        const primary =
+          type === "code" ? paragraph.primary.replace(/\s+$/, "") : paragraph.primary.trim();
+        const secondary =
+          type === "code" || type === "image" ? "" : (paragraph.secondary ?? "").trim();
+        const language = type === "code" ? paragraph.language?.trim() || "plaintext" : undefined;
+        const imageUrl = type === "image" ? paragraph.imageUrl?.trim() || undefined : undefined;
+        const imageCredit = type === "image" ? paragraph.imageCredit?.trim() || undefined : undefined;
+        return {
+          type,
+          primary,
+          secondary,
+          ...(language ? { language } : {}),
+          ...(imageUrl ? { imageUrl } : {}),
+          ...(imageCredit ? { imageCredit } : {}),
+        };
+      })
+      .filter((paragraph) => paragraph.primary || paragraph.secondary || paragraph.imageUrl)
       .slice(0, MAX_PARAGRAPHS);
 
     const slug = await uniqueNoteSlug(ctx, args.user.userId, slugifyTitle(title));
@@ -1367,6 +1412,7 @@ export const createNote = internalMutation({
       primaryLanguage,
       secondaryLanguage,
       ...(folderId ? { folderId } : {}),
+      ...(tags.length > 0 ? { tags } : {}),
       updatedAt: Date.now(),
     });
 
@@ -1374,8 +1420,12 @@ export const createNote = internalMutation({
       await ctx.db.insert("noteParagraphs", {
         noteId,
         order,
+        type: paragraph.type,
         primary: paragraph.primary,
         secondary: paragraph.secondary,
+        ...(paragraph.language ? { language: paragraph.language } : {}),
+        ...(paragraph.imageUrl ? { imageUrl: paragraph.imageUrl } : {}),
+        ...(paragraph.imageCredit ? { imageCredit: paragraph.imageCredit } : {}),
       });
     }
 
@@ -1387,6 +1437,7 @@ export const createNote = internalMutation({
       primaryLanguage,
       secondaryLanguage,
       folderSlug: resolvedFolderSlug,
+      tags,
       paragraphs,
     };
   },
@@ -1401,6 +1452,7 @@ export const updateNote = internalMutation({
     primaryLanguage: v.optional(languageName),
     secondaryLanguage: v.optional(languageName),
     folderSlug: v.optional(v.union(v.string(), v.null())),
+    tags: v.optional(v.array(v.string())),
     paragraphs: v.optional(v.array(paragraphInput)),
   },
   returns: v.object({
@@ -1411,7 +1463,8 @@ export const updateNote = internalMutation({
     primaryLanguage: languageName,
     secondaryLanguage: languageName,
     folderSlug: v.union(v.string(), v.null()),
-    paragraphs: v.array(paragraphInput),
+    tags: v.array(v.string()),
+    paragraphs: v.array(paragraphResult),
   }),
   handler: async (ctx, args) => {
     requireScope(args.user, "library:write");
@@ -1441,6 +1494,8 @@ export const updateNote = internalMutation({
       }
     }
 
+    const nextTags = args.tags !== undefined ? (cleanTagsInput(args.tags) ?? []) : undefined;
+
     await ctx.db.patch("notes", note._id, {
       title,
       titleSecondary:
@@ -1448,17 +1503,32 @@ export const updateNote = internalMutation({
       primaryLanguage,
       secondaryLanguage,
       folderId: nextFolderId,
+      ...(nextTags !== undefined ? { tags: nextTags } : {}),
       updatedAt: Date.now(),
     });
 
     let paragraphs;
     if (args.paragraphs) {
       paragraphs = args.paragraphs
-        .map((paragraph) => ({
-          primary: paragraph.primary.trim(),
-          secondary: paragraph.secondary.trim(),
-        }))
-        .filter((paragraph) => paragraph.primary || paragraph.secondary)
+        .map((paragraph) => {
+          const type = paragraph.type ?? "paragraph";
+          const primary =
+            type === "code" ? paragraph.primary.replace(/\s+$/, "") : paragraph.primary.trim();
+          const secondary =
+            type === "code" || type === "image" ? "" : (paragraph.secondary ?? "").trim();
+          const language = type === "code" ? paragraph.language?.trim() || "plaintext" : undefined;
+          const imageUrl = type === "image" ? paragraph.imageUrl?.trim() || undefined : undefined;
+          const imageCredit = type === "image" ? paragraph.imageCredit?.trim() || undefined : undefined;
+          return {
+            type,
+            primary,
+            secondary,
+            ...(language ? { language } : {}),
+            ...(imageUrl ? { imageUrl } : {}),
+            ...(imageCredit ? { imageCredit } : {}),
+          };
+        })
+        .filter((paragraph) => paragraph.primary || paragraph.secondary || paragraph.imageUrl)
         .slice(0, MAX_PARAGRAPHS);
 
       const existing = await ctx.db
@@ -1472,8 +1542,12 @@ export const updateNote = internalMutation({
         await ctx.db.insert("noteParagraphs", {
           noteId: note._id,
           order,
+          type: paragraph.type,
           primary: paragraph.primary,
           secondary: paragraph.secondary,
+          ...(paragraph.language ? { language: paragraph.language } : {}),
+          ...(paragraph.imageUrl ? { imageUrl: paragraph.imageUrl } : {}),
+          ...(paragraph.imageCredit ? { imageCredit: paragraph.imageCredit } : {}),
         });
       }
     } else {
@@ -1483,8 +1557,12 @@ export const updateNote = internalMutation({
         .take(MAX_PARAGRAPHS);
       existing.sort((left, right) => left.order - right.order);
       paragraphs = existing.map((paragraph) => ({
+        type: paragraph.type ?? "paragraph",
         primary: paragraph.primary,
         secondary: paragraph.secondary,
+        ...(paragraph.language ? { language: paragraph.language } : {}),
+        ...(paragraph.imageUrl ? { imageUrl: paragraph.imageUrl } : {}),
+        ...(paragraph.imageCredit ? { imageCredit: paragraph.imageCredit } : {}),
       }));
     }
 
@@ -1504,6 +1582,7 @@ export const updateNote = internalMutation({
       primaryLanguage: updated.primaryLanguage,
       secondaryLanguage: updated.secondaryLanguage,
       folderSlug: updatedFolder?.slug ?? null,
+      tags: updated.tags ?? [],
       paragraphs,
     };
   },

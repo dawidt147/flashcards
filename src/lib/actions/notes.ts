@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { auth } from "@/root/auth";
 import type { Id } from "@/root/convex/_generated/dataModel";
-import { createNote, deleteNote, saveNote, setNoteRead } from "@/lib/convex/notes";
+import { createNote, deleteNote, saveNote, setNoteRead, type NoteBlockType } from "@/lib/convex/notes";
 import { getUserByEmail } from "@/lib/convex/users";
 import { slugify } from "@/lib/utils/string";
 import { languageSchema } from "@/types/interfaces";
@@ -14,16 +14,38 @@ export type NoteInput = {
   titleSecondary: string;
   primaryLanguage: string;
   secondaryLanguage: string;
-  paragraphs: Array<{ primary: string; secondary: string }>;
+  folderSlug?: string | null;
+  tags?: string[];
+  paragraphs: Array<{
+    type?: NoteBlockType;
+    primary: string;
+    secondary: string;
+    language?: string;
+    imageUrl?: string;
+    imageStorageId?: string;
+    imageCredit?: string;
+  }>;
 };
 
 function cleanParagraphs(paragraphs: NoteInput["paragraphs"]) {
   return paragraphs
-    .map((paragraph) => ({
-      primary: paragraph.primary.trim(),
-      secondary: paragraph.secondary.trim(),
-    }))
-    .filter((paragraph) => paragraph.primary || paragraph.secondary)
+    .map((paragraph) => {
+      const type: NoteBlockType = paragraph.type ?? "paragraph";
+      const primary = type === "code" ? paragraph.primary.replace(/\s+$/, "") : paragraph.primary.trim();
+      const secondary = type === "code" || type === "image" ? "" : paragraph.secondary.trim();
+      return {
+        type,
+        primary,
+        secondary,
+        ...(type === "code" && paragraph.language ? { language: paragraph.language.trim() } : {}),
+        ...(type === "image" && paragraph.imageUrl ? { imageUrl: paragraph.imageUrl.trim() } : {}),
+        ...(type === "image" && paragraph.imageStorageId
+          ? { imageStorageId: paragraph.imageStorageId as Id<"_storage"> }
+          : {}),
+        ...(type === "image" && paragraph.imageCredit ? { imageCredit: paragraph.imageCredit.trim() } : {}),
+      };
+    })
+    .filter((paragraph) => paragraph.primary || paragraph.secondary || paragraph.imageUrl)
     .slice(0, 80);
 }
 
@@ -61,6 +83,8 @@ export async function saveUserNote(
       titleSecondary,
       primaryLanguage: primary.data,
       secondaryLanguage: secondary.data,
+      folderSlug: input.folderSlug,
+      tags: input.tags,
       paragraphs,
     });
 
@@ -80,6 +104,8 @@ export async function saveUserNote(
     titleSecondary,
     primaryLanguage: primary.data,
     secondaryLanguage: secondary.data,
+    folderSlug: input.folderSlug,
+    tags: input.tags,
     paragraphs,
   });
 

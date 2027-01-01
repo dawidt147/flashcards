@@ -6,10 +6,34 @@ import { requireServerOrUser } from "./authHelpers";
 
 const languageName = v.union(v.literal("english"), v.literal("polish"));
 
+const blockType = v.union(
+  v.literal("heading"),
+  v.literal("paragraph"),
+  v.literal("quote"),
+  v.literal("code"),
+  v.literal("image"),
+);
+
 const paragraph = v.object({
+  type: v.optional(blockType),
   primary: v.string(),
   secondary: v.string(),
+  language: v.optional(v.string()),
+  imageUrl: v.optional(v.string()),
+  imageStorageId: v.optional(v.id("_storage")),
+  imageCredit: v.optional(v.string()),
 });
+
+function cleanNoteTags(tags?: string[]) {
+  if (!tags) return undefined;
+  return [
+    ...new Set(
+      tags
+        .map((tag) => tag.trim().replace(/^#/, "").toLowerCase())
+        .filter(Boolean),
+    ),
+  ].slice(0, 10);
+}
 
 async function freeSlug(ctx: MutationCtx, authorId: Id<"users">, base: string) {
   let slug = base || "untitled";
@@ -99,6 +123,7 @@ export const getNoteByAuthorAndSlug = query({
       .collect();
 
     paragraphs.sort((left, right) => left.order - right.order);
+    const folder = note.folderId ? await ctx.db.get("taxonomies", note.folderId) : null;
 
     return {
       id: note._id,
@@ -107,11 +132,18 @@ export const getNoteByAuthorAndSlug = query({
       titleSecondary: note.titleSecondary,
       primaryLanguage: note.primaryLanguage,
       secondaryLanguage: note.secondaryLanguage,
+      folderSlug: folder?.slug ?? null,
+      tags: note.tags ?? [],
       updatedAt: note.updatedAt,
       readAt: note.readAt ?? null,
       paragraphs: paragraphs.map((paragraph) => ({
+        type: paragraph.type ?? "paragraph",
         primary: paragraph.primary,
         secondary: paragraph.secondary,
+        language: paragraph.language,
+        imageUrl: paragraph.imageUrl,
+        imageStorageId: paragraph.imageStorageId,
+        imageCredit: paragraph.imageCredit,
       })),
     };
   },
@@ -125,6 +157,8 @@ export const createNote = mutation({
     titleSecondary: v.string(),
     primaryLanguage: languageName,
     secondaryLanguage: languageName,
+    folderSlug: v.optional(v.union(v.string(), v.null())),
+    tags: v.optional(v.array(v.string())),
     paragraphs: v.array(paragraph),
   },
   handler: async (ctx, args) => {
@@ -133,6 +167,18 @@ export const createNote = mutation({
       return null;
     }
 
+    let folderId: Id<"taxonomies"> | undefined;
+    if (args.folderSlug) {
+      const folders = await ctx.db
+        .query("taxonomies")
+        .withIndex("byAuthorIdAndType", (q) =>
+          q.eq("authorId", args.authorId).eq("type", "folder"),
+        )
+        .collect();
+      folderId = folders.find((f) => f.slug === args.folderSlug)?._id;
+    }
+
+    const tags = cleanNoteTags(args.tags);
     const slug = await freeSlug(ctx, args.authorId, args.slug);
     const noteId = await ctx.db.insert("notes", {
       authorId: args.authorId,
@@ -141,15 +187,25 @@ export const createNote = mutation({
       titleSecondary: args.titleSecondary.trim(),
       primaryLanguage: args.primaryLanguage,
       secondaryLanguage: args.secondaryLanguage,
+      ...(folderId ? { folderId } : {}),
+      ...(tags && tags.length > 0 ? { tags } : {}),
       updatedAt: Date.now(),
     });
 
     for (const [order, item] of args.paragraphs.entries()) {
+      const type = item.type ?? "paragraph";
+      const primary = type === "code" ? item.primary.replace(/\s+$/, "") : item.primary.trim();
+      const secondary = type === "code" || type === "image" ? "" : item.secondary.trim();
       await ctx.db.insert("noteParagraphs", {
         noteId,
         order,
-        primary: item.primary.trim(),
-        secondary: item.secondary.trim(),
+        type,
+        primary,
+        secondary,
+        ...(item.language ? { language: item.language } : {}),
+        ...(item.imageUrl ? { imageUrl: item.imageUrl } : {}),
+        ...(item.imageStorageId ? { imageStorageId: item.imageStorageId } : {}),
+        ...(item.imageCredit ? { imageCredit: item.imageCredit } : {}),
       });
     }
 
@@ -165,6 +221,8 @@ export const saveNote = mutation({
     titleSecondary: v.string(),
     primaryLanguage: languageName,
     secondaryLanguage: languageName,
+    folderSlug: v.optional(v.union(v.string(), v.null())),
+    tags: v.optional(v.array(v.string())),
     paragraphs: v.array(paragraph),
   },
   handler: async (ctx, args) => {
@@ -175,11 +233,30 @@ export const saveNote = mutation({
       return false;
     }
 
+    let nextFolderId = note.folderId;
+    if (args.folderSlug !== undefined) {
+      if (!args.folderSlug) {
+        nextFolderId = undefined;
+      } else {
+        const folders = await ctx.db
+          .query("taxonomies")
+          .withIndex("byAuthorIdAndType", (q) =>
+            q.eq("authorId", args.authorId).eq("type", "folder"),
+          )
+          .collect();
+        nextFolderId = folders.find((f) => f.slug === args.folderSlug)?._id;
+      }
+    }
+
+    const tags = cleanNoteTags(args.tags);
+
     await ctx.db.patch(args.noteId, {
       title: args.title.trim(),
       titleSecondary: args.titleSecondary.trim(),
       primaryLanguage: args.primaryLanguage,
       secondaryLanguage: args.secondaryLanguage,
+      folderId: nextFolderId,
+      ...(tags !== undefined ? { tags } : {}),
       updatedAt: Date.now(),
     });
 
@@ -193,11 +270,19 @@ export const saveNote = mutation({
     }
 
     for (const [order, item] of args.paragraphs.entries()) {
+      const type = item.type ?? "paragraph";
+      const primary = type === "code" ? item.primary.replace(/\s+$/, "") : item.primary.trim();
+      const secondary = type === "code" || type === "image" ? "" : item.secondary.trim();
       await ctx.db.insert("noteParagraphs", {
         noteId: args.noteId,
         order,
-        primary: item.primary.trim(),
-        secondary: item.secondary.trim(),
+        type,
+        primary,
+        secondary,
+        ...(item.language ? { language: item.language } : {}),
+        ...(item.imageUrl ? { imageUrl: item.imageUrl } : {}),
+        ...(item.imageStorageId ? { imageStorageId: item.imageStorageId } : {}),
+        ...(item.imageCredit ? { imageCredit: item.imageCredit } : {}),
       });
     }
 

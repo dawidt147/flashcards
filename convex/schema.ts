@@ -41,6 +41,7 @@ export default defineSchema({
     primaryLanguage: v.union(v.literal("english"), v.literal("polish")),
     secondaryLanguage: v.union(v.literal("english"), v.literal("polish")),
     folderId: v.optional(v.id("taxonomies")),
+    tags: v.optional(v.array(v.string())),
     updatedAt: v.number(),
     readAt: v.optional(v.number()),
   })
@@ -51,8 +52,21 @@ export default defineSchema({
   noteParagraphs: defineTable({
     noteId: v.id("notes"),
     order: v.number(),
+    type: v.optional(
+      v.union(
+        v.literal("heading"),
+        v.literal("paragraph"),
+        v.literal("quote"),
+        v.literal("code"),
+        v.literal("image"),
+      ),
+    ),
     primary: v.string(),
     secondary: v.string(),
+    language: v.optional(v.string()),
+    imageUrl: v.optional(v.string()),
+    imageStorageId: v.optional(v.id("_storage")),
+    imageCredit: v.optional(v.string()),
   }).index("byNoteId", ["noteId"]),
 
   reviews: defineTable({

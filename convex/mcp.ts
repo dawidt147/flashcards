@@ -40,6 +40,23 @@ const setResult = v.object({
   cards: v.array(cardResult),
 });
 
+const noteBlockType = v.union(
+  v.literal("heading"),
+  v.literal("paragraph"),
+  v.literal("quote"),
+  v.literal("code"),
+  v.literal("image"),
+);
+
+const noteParagraphInput = v.object({
+  type: v.optional(noteBlockType),
+  primary: v.string(),
+  secondary: v.optional(v.string()),
+  language: v.optional(v.string()),
+  imageUrl: v.optional(v.string()),
+  imageCredit: v.optional(v.string()),
+});
+
 const noteResult = v.object({
   id: v.string(),
   slug: v.string(),
@@ -48,10 +65,15 @@ const noteResult = v.object({
   primaryLanguage: languageName,
   secondaryLanguage: languageName,
   folderSlug: v.union(v.string(), v.null()),
+  tags: v.array(v.string()),
   paragraphs: v.array(
     v.object({
+      type: noteBlockType,
       primary: v.string(),
       secondary: v.string(),
+      language: v.optional(v.string()),
+      imageUrl: v.optional(v.string()),
+      imageCredit: v.optional(v.string()),
     }),
   ),
 });
@@ -410,19 +432,15 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
     }),
     create_note: tool({
       description:
-        "Create a bilingual note (lesson text), optionally filed in a folder via folderSlug. Each paragraph has primary and secondary language fields. At most 80 paragraphs.",
+        "Create a bilingual block note (lesson text), optionally filed in a folder via folderSlug with tags. Blocks can be translatable (type: heading, paragraph, quote — with primary & secondary) or shared (type: code with primary=code & language=typescript|python|sql|etc., or image with imageUrl & primary=caption). At most 80 blocks.",
       args: {
         title: v.string(),
         titleSecondary: v.optional(v.string()),
         primaryLanguage: v.optional(languageName),
         secondaryLanguage: v.optional(languageName),
         folderSlug: v.optional(v.union(v.string(), v.null())),
-        paragraphs: v.array(
-          v.object({
-            primary: v.string(),
-            secondary: v.string(),
-          }),
-        ),
+        tags: v.optional(v.array(v.string())),
+        paragraphs: v.array(noteParagraphInput),
       },
       returns: noteResult,
       annotations: {
@@ -437,7 +455,7 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
     }),
     update_note: tool({
       description:
-        "Edit or polish a bilingual note, or file/unfile it via folderSlug (pass null to unfile). Call get_note first. Omit paragraphs to keep the current paragraphs.",
+        "Edit or polish a bilingual block note, set tags, or file/unfile it via folderSlug (pass null to unfile). Supports heading, paragraph, quote, code (with language), and image blocks. Call get_note first. Omit paragraphs to keep the current blocks.",
       args: {
         noteId: v.string(),
         title: v.optional(v.string()),
@@ -445,14 +463,8 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
         primaryLanguage: v.optional(languageName),
         secondaryLanguage: v.optional(languageName),
         folderSlug: v.optional(v.union(v.string(), v.null())),
-        paragraphs: v.optional(
-          v.array(
-            v.object({
-              primary: v.string(),
-              secondary: v.string(),
-            }),
-          ),
-        ),
+        tags: v.optional(v.array(v.string())),
+        paragraphs: v.optional(v.array(noteParagraphInput)),
       },
       returns: noteResult,
       annotations: {

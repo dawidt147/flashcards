@@ -4,9 +4,16 @@ import { getConvexClient } from "./client";
 
 export type NoteLanguage = "english" | "polish";
 
+export type NoteBlockType = "heading" | "paragraph" | "quote" | "code" | "image";
+
 export type NoteParagraph = {
+  type?: NoteBlockType;
   primary: string;
   secondary: string;
+  language?: string;
+  imageUrl?: string;
+  imageStorageId?: Id<"_storage">;
+  imageCredit?: string;
 };
 
 export type NoteSummary = {
@@ -29,6 +36,8 @@ export type NoteRecord = {
   titleSecondary: string;
   primaryLanguage: NoteLanguage;
   secondaryLanguage: NoteLanguage;
+  folderSlug?: string | null;
+  tags?: string[];
   updatedAt: number;
   readAt: number | null;
   paragraphs: NoteParagraph[];
@@ -59,6 +68,8 @@ export async function createNote(input: {
   titleSecondary: string;
   primaryLanguage: NoteLanguage;
   secondaryLanguage: NoteLanguage;
+  folderSlug?: string | null;
+  tags?: string[];
   paragraphs: NoteParagraph[];
 }) {
   const client = getConvexClient();
@@ -72,6 +83,8 @@ export async function saveNote(input: {
   titleSecondary: string;
   primaryLanguage: NoteLanguage;
   secondaryLanguage: NoteLanguage;
+  folderSlug?: string | null;
+  tags?: string[];
   paragraphs: NoteParagraph[];
 }) {
   const client = getConvexClient();
