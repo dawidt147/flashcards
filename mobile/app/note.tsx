@@ -12,7 +12,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowLeft, CheckCircle2, Eye, EyeOff, Trash2, Volume2 } from "lucide-react-native";
+import { ArrowLeft, CheckCircle2, Eye, EyeOff, Pencil, Trash2, Volume2 } from "lucide-react-native";
 import { api } from "@convex/_generated/api";
 import { speakText } from "@/speech";
 import { useThemeColors } from "@/theme";
@@ -106,6 +106,14 @@ export default function NoteReaderScreen() {
             <Text style={[styles.toggleText, { color: showAll ? colors.cyan : colors.muted }]}>
               {showAll ? "Hide all" : "Show all"}
             </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => router.push({ pathname: "/note-editor", params: { slug: note.slug } })}
+            hitSlop={10}
+            accessibilityLabel="Edit note"
+            style={[styles.iconButton, { borderColor: colors.line, backgroundColor: colors.surface }]}
+          >
+            <Pencil color={colors.muted} size={15} />
           </Pressable>
           <Pressable
             onPress={() =>

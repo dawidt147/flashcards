@@ -151,6 +151,17 @@ export default function LibraryScreen() {
               <FolderPlus color={colors.onaccent} size={16} />
               <Text style={[styles.newButtonText, { color: colors.onaccent }]}>New folder</Text>
             </Pressable>
+          ) : tab === "notes" ? (
+            <Pressable
+              onPress={() => router.push("/note-editor")}
+              style={({ pressed }) => [
+                styles.newButton,
+                { backgroundColor: colors.cyan, opacity: pressed ? 0.85 : 1 },
+              ]}
+            >
+              <Plus color={colors.onaccent} size={16} />
+              <Text style={[styles.newButtonText, { color: colors.onaccent }]}>New note</Text>
+            </Pressable>
           ) : (
             <Pressable
               onPress={() => router.push("/editor")}

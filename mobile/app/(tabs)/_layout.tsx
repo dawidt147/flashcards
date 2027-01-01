@@ -1,6 +1,6 @@
 import { Redirect, Tabs } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
-import { BarChart3, Layers, LayoutDashboard } from "lucide-react-native";
+import { BarChart3, Layers, LayoutDashboard, Search } from "lucide-react-native";
 import { useAuth } from "@/auth";
 import { useThemeColors } from "@/theme";
 
@@ -44,6 +44,13 @@ export default function TabsLayout() {
         options={{
           title: "Library",
           tabBarIcon: ({ color, size }) => <Layers color={color} size={size - 2} />,
+        }}
+      />
+      <Tabs.Screen
+        name="search"
+        options={{
+          title: "Search",
+          tabBarIcon: ({ color, size }) => <Search color={color} size={size - 2} />,
         }}
       />
       <Tabs.Screen

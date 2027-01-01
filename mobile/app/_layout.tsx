@@ -28,6 +28,12 @@ function AppStack() {
           }}
         />
         <Stack.Screen
+          name="note-editor"
+          options={{
+            presentation: "modal",
+          }}
+        />
+        <Stack.Screen
           name="settings"
           options={{
             presentation: "modal",

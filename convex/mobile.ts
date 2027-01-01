@@ -919,3 +919,202 @@ export const resetMobileAvatar = mutation({
     return { url: null, source: "initials" };
   },
 });
+
+export const saveMobileNote = mutation({
+  args: {
+    noteId: v.optional(v.id("notes")),
+    title: v.string(),
+    titleSecondary: v.string(),
+    primaryLanguage: v.union(v.literal("english"), v.literal("polish")),
+    secondaryLanguage: v.union(v.literal("english"), v.literal("polish")),
+    paragraphs: v.array(
+      v.object({
+        primary: v.string(),
+        secondary: v.string(),
+      }),
+    ),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const title = args.title.trim();
+    if (!title || args.primaryLanguage === args.secondaryLanguage) {
+      throw new Error("A title and two different languages are required.");
+    }
+
+    const cleanedParagraphs = args.paragraphs
+      .map((p) => ({ primary: p.primary.trim(), secondary: p.secondary.trim() }))
+      .filter((p) => p.primary.length > 0 || p.secondary.length > 0);
+
+    if (args.noteId) {
+      const existing = await ctx.db.get("notes", args.noteId);
+      if (!existing || existing.authorId !== user._id) {
+        throw new Error("Note not found.");
+      }
+
+      await ctx.db.patch("notes", args.noteId, {
+        title,
+        titleSecondary: args.titleSecondary.trim(),
+        primaryLanguage: args.primaryLanguage,
+        secondaryLanguage: args.secondaryLanguage,
+        updatedAt: Date.now(),
+      });
+
+      const oldParagraphs = await ctx.db
+        .query("noteParagraphs")
+        .withIndex("byNoteId", (q) => q.eq("noteId", args.noteId!))
+        .collect();
+      for (const p of oldParagraphs) {
+        await ctx.db.delete("noteParagraphs", p._id);
+      }
+
+      for (const [order, p] of cleanedParagraphs.entries()) {
+        await ctx.db.insert("noteParagraphs", {
+          noteId: args.noteId,
+          order,
+          primary: p.primary,
+          secondary: p.secondary,
+        });
+      }
+
+      return { noteId: args.noteId, slug: existing.slug };
+    }
+
+    const baseSlug =
+      title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "note";
+    let slug = baseSlug;
+    let suffix = 2;
+    while (suffix < 50) {
+      const clash = await ctx.db
+        .query("notes")
+        .withIndex("byAuthorIdAndSlug", (q) => q.eq("authorId", user._id).eq("slug", slug))
+        .unique();
+      if (!clash) break;
+      slug = `${baseSlug}-${suffix++}`;
+    }
+
+    const noteId = await ctx.db.insert("notes", {
+      authorId: user._id,
+      slug,
+      title,
+      titleSecondary: args.titleSecondary.trim(),
+      primaryLanguage: args.primaryLanguage,
+      secondaryLanguage: args.secondaryLanguage,
+      updatedAt: Date.now(),
+    });
+
+    for (const [order, p] of cleanedParagraphs.entries()) {
+      await ctx.db.insert("noteParagraphs", {
+        noteId,
+        order,
+        primary: p.primary,
+        secondary: p.secondary,
+      });
+    }
+
+    return { noteId, slug };
+  },
+});
+
+export const getMobileSearchCorpus = query({
+  args: {},
+  handler: async (ctx) => {
+    const user = await requireUser(ctx);
+
+    const [courses, folders, notes] = await Promise.all([
+      ctx.db
+        .query("courses")
+        .withIndex("byAuthorId", (q) => q.eq("authorId", user._id))
+        .collect(),
+      ctx.db
+        .query("taxonomies")
+        .withIndex("byAuthorIdAndType", (q) =>
+          q.eq("authorId", user._id).eq("type", "folder"),
+        )
+        .collect(),
+      ctx.db
+        .query("notes")
+        .withIndex("byAuthorId", (q) => q.eq("authorId", user._id))
+        .collect(),
+    ]);
+
+    const folderSlugById = new Map(folders.map((folder) => [folder._id, folder.slug]));
+    const flashcardCourses = courses.filter((course) => course.type === "flashcards");
+
+    const sets = await Promise.all(
+      flashcardCourses.map(async (course) => {
+        const [cardDocs, links] = await Promise.all([
+          ctx.db
+            .query("flashcards")
+            .withIndex("byCourseId", (q) => q.eq("courseId", course._id))
+            .collect(),
+          ctx.db
+            .query("taxonomyRelationships")
+            .withIndex("byCourseId", (q) => q.eq("courseId", course._id))
+            .collect(),
+        ]);
+
+        const folderSlugs = links
+          .map((link) => folderSlugById.get(link.taxonomyId))
+          .filter((slug): slug is string => Boolean(slug));
+
+        const cards = cardDocs
+          .map((doc, index) => ({
+            id: doc._id,
+            term: typeof doc.data.term === "string" ? doc.data.term : "",
+            definition: typeof doc.data.definition === "string" ? doc.data.definition : "",
+            order: typeof doc.data.order === "number" ? doc.data.order : index,
+            created: doc._creationTime,
+          }))
+          .sort((a, b) => a.order - b.order || a.created - b.created)
+          .map(({ id, term, definition }) => ({ id, term, definition }));
+
+        return {
+          id: course._id,
+          title: course.title,
+          description: course.description,
+          termCount: cards.length,
+          folderSlugs,
+          cards,
+        };
+      }),
+    );
+
+    const noteItems = await Promise.all(
+      notes.map(async (note) => {
+        const paragraphs = await ctx.db
+          .query("noteParagraphs")
+          .withIndex("byNoteId", (q) => q.eq("noteId", note._id))
+          .collect();
+        paragraphs.sort((a, b) => a.order - b.order);
+        const text = paragraphs
+          .map((p) => `${p.primary} ${p.secondary}`)
+          .join(" ")
+          .slice(0, 1200);
+        return {
+          id: note._id,
+          slug: note.slug,
+          title: note.title,
+          titleSecondary: note.titleSecondary,
+          primaryLanguage: note.primaryLanguage,
+          secondaryLanguage: note.secondaryLanguage,
+          preview: paragraphs[0]?.primary ?? "",
+          searchBody: text,
+        };
+      }),
+    );
+
+    return {
+      folders: folders.map((folder) => ({
+        id: folder._id,
+        slug: folder.slug,
+        title: folder.title,
+        parentSlug: folder.parentId ? (folderSlugById.get(folder.parentId) ?? null) : null,
+      })),
+      sets,
+      notes: noteItems,
+    };
+  },
+});
