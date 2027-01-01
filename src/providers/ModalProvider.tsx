@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useState, ReactNode } from "react";
 
-type ModalId = "new-folder" | "add-flashcard" | null;
+type ModalId = "new-folder" | "add-flashcard" | "command-palette" | "shortcuts" | null;
 type ModalOptions = {
   parentSlug?: string | null;
   courseId?: string;

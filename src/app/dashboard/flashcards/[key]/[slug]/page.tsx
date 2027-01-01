@@ -66,6 +66,9 @@ export default async function SetPage({ params }: SetPageProps) {
         definitionExample: card.definitionExample,
         termLanguage: languageOf(card.termLanguage),
         definitionLanguage: languageOf(card.definitionLanguage),
+        imageUrl: card.imageUrl,
+        imageAlt: card.imageAlt,
+        imageCredit: card.imageCredit,
       }))}
     />
   );

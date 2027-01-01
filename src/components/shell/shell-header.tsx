@@ -14,6 +14,7 @@ import { sectionKey } from "@/components/shell/model";
 type ShellHeaderProps = {
   newItemOpen: boolean;
   onToggleNewItem: () => void;
+  onOpenCommandPalette: () => void;
   onAddFlashcard: () => void;
   onCreateSet: () => void;
   onCreateNote: () => void;
@@ -23,6 +24,7 @@ type ShellHeaderProps = {
 export function ShellHeader({
   newItemOpen,
   onToggleNewItem,
+  onOpenCommandPalette,
   onAddFlashcard,
   onCreateSet,
   onCreateNote,
@@ -44,16 +46,17 @@ export function ShellHeader({
         <span className="text-ink">{section}</span>
       </div>
       <div className="ml-auto flex items-center gap-2">
-        <Link
-          href="/dashboard/search"
-          className="hidden h-9 w-72 items-center gap-3 rounded-md border border-line bg-surface px-3 text-sm text-faint md:flex"
+        <button
+          type="button"
+          onClick={onOpenCommandPalette}
+          className="hidden h-9 w-72 items-center gap-3 rounded-md border border-line bg-surface px-3 text-left text-sm text-faint transition-colors hover:border-faint hover:text-muted md:flex"
         >
           <Search className="h-3.5 w-3.5" />
           <span className="truncate">{t("searchPlaceholder")}</span>
           <span className="ml-auto rounded border border-line px-1.5 py-0.5 font-mono text-[10px]">
             ⌘K
           </span>
-        </Link>
+        </button>
         <Link
           href="/dashboard/search"
           aria-label={t("search")}

@@ -6,8 +6,10 @@ import { Check, Copy, Keyboard, Pencil, Play, Search, Trash2, Volume2 } from "lu
 import { useTranslations } from "next-intl";
 import type { Id } from "@/root/convex/_generated/dataModel";
 import { EmptyState } from "@/components/ui/empty-state";
+import { CardDetailsDrawer, type DrawerCardItem } from "@/components/modals/card-details-drawer";
 import { deleteSet } from "@/lib/actions/library";
 import { speak } from "@/lib/actions/speach";
+import { sanitizeRichText, stripRichText } from "@/lib/richtext/sanitize";
 import type { Language } from "@/types/interfaces";
 
 export type SetCard = {
@@ -18,6 +20,9 @@ export type SetCard = {
   definitionExample?: string;
   termLanguage?: Language;
   definitionLanguage?: Language;
+  imageUrl?: string;
+  imageAlt?: string;
+  imageCredit?: string;
 };
 
 function normalize(value: string) {
@@ -53,6 +58,7 @@ export function SetScreen({
   const [query, setQuery] = useState("");
   const [copied, setCopied] = useState(false);
   const [deleting, startDelete] = useTransition();
+  const [selectedCard, setSelectedCard] = useState<DrawerCardItem | null>(null);
   const needle = normalize(query.trim());
   const visible = useMemo(
     () =>
@@ -219,25 +225,44 @@ export function SetScreen({
                 <span>{t("definition")}</span>
               </div>
               <ul className="divide-y divide-line">
-                {visible.map((card) => (
+                {visible.map((card, idx) => (
                   <li
                     key={card.id}
                     id={card.id}
-                    className="grid gap-2 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_4.5rem] sm:items-center sm:gap-3"
+                    onClick={() => setSelectedCard({ ...card, index: idx })}
+                    className="grid cursor-pointer gap-2 px-5 py-4 transition-colors hover:bg-raised/40 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_4.5rem] sm:items-center sm:gap-3"
                   >
-                    <div className="min-w-0">
-                      <p className="font-medium tracking-tight">{card.term}</p>
-                      {card.termExample ? (
-                        <p className="mt-1 text-xs italic text-muted">{card.termExample}</p>
+                    <div className="flex min-w-0 items-center gap-3">
+                      {card.imageUrl ? (
+                        <img
+                          src={card.imageUrl}
+                          alt={card.imageAlt ?? stripRichText(card.term)}
+                          className="h-10 w-10 shrink-0 rounded-md border border-line object-cover"
+                        />
                       ) : null}
+                      <div className="min-w-0">
+                        <p
+                          className="font-medium tracking-tight [&_code]:rounded [&_code]:bg-raised [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-cyan"
+                          dangerouslySetInnerHTML={{ __html: sanitizeRichText(card.term) }}
+                        />
+                        {card.termExample ? (
+                          <p className="mt-1 text-xs italic text-muted">{card.termExample}</p>
+                        ) : null}
+                      </div>
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm text-muted">{card.definition}</p>
+                      <p
+                        className="text-sm text-muted [&_b]:text-ink [&_code]:rounded [&_code]:bg-raised [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-cyan [&_strong]:text-ink"
+                        dangerouslySetInnerHTML={{ __html: sanitizeRichText(card.definition) }}
+                      />
                       {card.definitionExample ? (
                         <p className="mt-1 text-xs italic text-faint">{card.definitionExample}</p>
                       ) : null}
                     </div>
-                    <div className="flex items-center gap-1 sm:justify-end">
+                    <div
+                      className="flex items-center gap-1 sm:justify-end"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <button
                         type="button"
                         aria-label={t("speak")}
@@ -264,6 +289,20 @@ export function SetScreen({
           )}
         </section>
       )}
+
+      <CardDetailsDrawer
+        card={selectedCard}
+        editHref={editHref}
+        onSpeak={
+          selectedCard
+            ? () => {
+                const plain = stripRichText(selectedCard.term);
+                if (plain) speakTerm({ ...selectedCard, term: plain });
+              }
+            : undefined
+        }
+        onClose={() => setSelectedCard(null)}
+      />
     </div>
   );
 }

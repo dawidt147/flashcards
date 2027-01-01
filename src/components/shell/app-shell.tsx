@@ -32,35 +32,66 @@ export function AppShell({ folders, user, children }: AppShellProps) {
   const accountOpen = openMenu?.kind === "account" && openMenu.pathname === pathname;
 
   useEffect(() => {
+    let chordG = false;
+    let chordTimer: ReturnType<typeof setTimeout> | null = null;
+
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        router.push("/dashboard/search");
+        openModal("command-palette");
         return;
       }
 
-      if (
-        !event.metaKey &&
-        !event.ctrlKey &&
-        !event.altKey &&
-        event.key.toLowerCase() === "n"
-      ) {
-        const target = event.target as HTMLElement | null;
-        const isTyping =
-          target &&
-          (target.tagName === "INPUT" ||
-            target.tagName === "TEXTAREA" ||
-            target.tagName === "SELECT" ||
-            target.isContentEditable);
-        if (!isTyping) {
+      const target = event.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+
+      if (isTyping || event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+
+      if (event.key === "?") {
+        event.preventDefault();
+        openModal("shortcuts");
+        return;
+      }
+
+      if (event.key.toLowerCase() === "n") {
+        event.preventDefault();
+        openModal("add-flashcard");
+        return;
+      }
+
+      if (chordG) {
+        chordG = false;
+        if (chordTimer) clearTimeout(chordTimer);
+        if (event.key.toLowerCase() === "d") {
           event.preventDefault();
-          openModal("add-flashcard");
+          router.push("/dashboard");
+        } else if (event.key.toLowerCase() === "l") {
+          event.preventDefault();
+          router.push("/dashboard/library");
         }
+        return;
+      }
+
+      if (event.key.toLowerCase() === "g") {
+        chordG = true;
+        chordTimer = setTimeout(() => {
+          chordG = false;
+        }, 900);
       }
     };
 
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      if (chordTimer) clearTimeout(chordTimer);
+    };
   }, [router, openModal]);
 
   useEffect(() => {
@@ -140,6 +171,7 @@ export function AppShell({ folders, user, children }: AppShellProps) {
                   : { kind: "new", pathname },
               )
             }
+            onOpenCommandPalette={() => openModal("command-palette")}
             onAddFlashcard={addFlashcard}
             onCreateSet={createSet}
             onCreateNote={createNote}
