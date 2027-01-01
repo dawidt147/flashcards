@@ -36,12 +36,32 @@ export function AppShell({ folders, user, children }: AppShellProps) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         router.push("/dashboard/search");
+        return;
+      }
+
+      if (
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        event.key.toLowerCase() === "n"
+      ) {
+        const target = event.target as HTMLElement | null;
+        const isTyping =
+          target &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.tagName === "SELECT" ||
+            target.isContentEditable);
+        if (!isTyping) {
+          event.preventDefault();
+          openModal("add-flashcard");
+        }
       }
     };
 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [router]);
+  }, [router, openModal]);
 
   useEffect(() => {
     if (!newItemOpen && !accountOpen) {
@@ -57,6 +77,11 @@ export function AppShell({ folders, user, children }: AppShellProps) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [newItemOpen, accountOpen]);
+
+  function addFlashcard() {
+    setOpenMenu(null);
+    openModal("add-flashcard");
+  }
 
   function createSet() {
     setOpenMenu(null);
@@ -115,6 +140,7 @@ export function AppShell({ folders, user, children }: AppShellProps) {
                   : { kind: "new", pathname },
               )
             }
+            onAddFlashcard={addFlashcard}
             onCreateSet={createSet}
             onCreateNote={createNote}
             onCreateFolder={createFolder}
@@ -138,6 +164,7 @@ export function AppShell({ folders, user, children }: AppShellProps) {
         <NewItemSheet
           open={newItemOpen}
           onClose={() => setOpenMenu(null)}
+          onAddFlashcard={addFlashcard}
           onCreateSet={createSet}
           onCreateNote={createNote}
           onCreateFolder={createFolder}

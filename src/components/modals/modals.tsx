@@ -1,6 +1,7 @@
 "use client";
 
 import ModalNewFolder from "@/components/modals/new-folder";
+import { AddFlashcardModal } from "@/components/modals/add-flashcard-modal";
 import { useModal } from "@/providers/ModalProvider";
 import type { Folder } from "@/types/interfaces";
 
@@ -15,6 +16,11 @@ const Modals = ({ folders }: { folders: Folder[] }) => {
           onClose={closeModal}
         />
       )}
+      <AddFlashcardModal
+        open={activeModal === "add-flashcard"}
+        defaultCourseId={modalOptions.courseId}
+        onClose={closeModal}
+      />
     </div>
   );
 };

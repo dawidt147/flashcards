@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { AppShell } from "@/components/shell/app-shell";
 import { isSessionPath, type ShellUser } from "@/components/shell/model";
 import { ThemeProvider } from "@/components/shell/theme";
+import { ToastProvider } from "@/providers/ToastProvider";
 import Modals from "@/components/modals/modals";
 import type { Folder } from "@/types/interfaces";
 
@@ -20,17 +21,19 @@ export function DashboardFrame({ folders, user, children }: DashboardFrameProps)
   if (isSessionPath(pathname)) {
     return (
       <ThemeProvider>
-        <div className="min-h-dvh bg-bg text-ink">{children}</div>
+        <ToastProvider>
+          <div className="min-h-dvh bg-bg text-ink">{children}</div>
+        </ToastProvider>
       </ThemeProvider>
     );
   }
 
   return (
-    <>
+    <ToastProvider>
       <AppShell folders={folders} user={user}>
         {children}
       </AppShell>
       <Modals folders={folders} />
-    </>
+    </ToastProvider>
   );
 }

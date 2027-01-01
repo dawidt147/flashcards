@@ -27,6 +27,9 @@ import { ImportModal } from "@/features/editor/import-modal";
 import { RichTextEditor } from "@/features/editor/rich-text-editor";
 import { CoverPicker, SetCoverArt } from "@/features/editor/cover-picker";
 import { CardImageModal, type SelectedCardImage } from "@/features/editor/card-image-modal";
+import { ConfirmModal } from "@/components/modals/confirm-modal";
+import { DangerConfirmModal } from "@/components/modals/danger-confirm-modal";
+import { useToast } from "@/providers/ToastProvider";
 import type { ParsedImportCard } from "@/lib/import/parse-cards";
 import { sanitizeRichText, stripRichText } from "@/lib/richtext/sanitize";
 import { cn } from "@/lib/ui/cn";
@@ -172,7 +175,10 @@ export function EditorScreen(props: EditorScreenProps) {
   const [error, setError] = useState<{ code: EditorSaveError; card?: number } | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [imageModalCardId, setImageModalCardId] = useState<string | null>(null);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [draftStatus, setDraftStatus] = useState<"idle" | "saved">("idle");
+  const { toast } = useToast();
 
   const dirty = !sameDraft(draft, baseline);
   const folderOptions = flattenFolderTree(props.folders);
@@ -274,6 +280,7 @@ export function EditorScreen(props: EditorScreenProps) {
     try {
       window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
       setDraftStatus("saved");
+      toast("Draft saved locally", "cyan");
     } catch {
       // Ignore storage quota errors
     }
@@ -283,6 +290,7 @@ export function EditorScreen(props: EditorScreenProps) {
     setDraft(baseline);
     setError(null);
     setDraftStatus("idle");
+    toast("Unsaved changes discarded", "amber");
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -357,8 +365,10 @@ export function EditorScreen(props: EditorScreenProps) {
       setFocus(null);
 
       if (props.mode === "create") {
+        toast(`Set “${next.title}” created`, "mint");
         router.push(result.href);
       } else {
+        toast("Changes saved", "mint");
         router.refresh();
       }
     });
@@ -396,18 +406,7 @@ export function EditorScreen(props: EditorScreenProps) {
             <button
               type="button"
               disabled={pending}
-              onClick={() => {
-                if (!window.confirm(t("confirmDeleteSet", { title: draft.title || props.title }))) {
-                  return;
-                }
-                startTransition(async () => {
-                  const res = await deleteSet(props.courseId as Id<"courses">);
-                  if (res.ok) {
-                    router.push("/dashboard/library");
-                    router.refresh();
-                  }
-                });
-              }}
+              onClick={() => setDeleteOpen(true)}
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-muted hover:border-rose/40 hover:bg-rose/10 hover:text-rose disabled:opacity-50"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -852,7 +851,7 @@ export function EditorScreen(props: EditorScreenProps) {
             {dirty ? (
               <button
                 type="button"
-                onClick={handleDiscard}
+                onClick={() => setDiscardOpen(true)}
                 className="h-10 rounded-lg px-3 text-sm text-muted hover:text-ink sm:px-4"
               >
                 Discard
@@ -906,6 +905,38 @@ export function EditorScreen(props: EditorScreenProps) {
             imageStorageId: img?.imageStorageId,
             imageAlt: img?.imageAlt,
             imageCredit: img?.imageCredit,
+          });
+        }}
+      />
+
+      <ConfirmModal
+        open={discardOpen}
+        title="Discard unsaved changes?"
+        body="Your recent edits to this flashcard set will be reverted to the last saved version."
+        confirmLabel="Discard changes"
+        cancelLabel="Keep editing"
+        onConfirm={handleDiscard}
+        onClose={() => setDiscardOpen(false)}
+      />
+
+      <DangerConfirmModal
+        open={deleteOpen}
+        title={`Delete “${draft.title || props.title}”?`}
+        body="All cards in this set and their review history will be permanently removed."
+        confirmText={draft.title || props.title}
+        confirmLabel={t("deleteSet")}
+        pending={pending}
+        onClose={() => setDeleteOpen(false)}
+        onConfirm={() => {
+          if (!props.courseId) return;
+          startTransition(async () => {
+            const res = await deleteSet(props.courseId as Id<"courses">);
+            if (res.ok) {
+              setDeleteOpen(false);
+              toast("Flashcard set deleted", "rose");
+              router.push("/dashboard/library");
+              router.refresh();
+            }
           });
         }}
       />

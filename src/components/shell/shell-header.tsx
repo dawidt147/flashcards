@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { FolderPlus, NotebookPen, Plus, Search, SquareStack } from "lucide-react";
+import { FolderPlus, NotebookPen, Plus, PlusCircle, Search, SquareStack } from "lucide-react";
 import { KernelMark } from "@/components/shell/kernel-mark";
 import { ThemeToggle } from "@/components/shell/theme";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { sectionKey } from "@/components/shell/model";
 type ShellHeaderProps = {
   newItemOpen: boolean;
   onToggleNewItem: () => void;
+  onAddFlashcard: () => void;
   onCreateSet: () => void;
   onCreateNote: () => void;
   onCreateFolder: () => void;
@@ -22,6 +23,7 @@ type ShellHeaderProps = {
 export function ShellHeader({
   newItemOpen,
   onToggleNewItem,
+  onAddFlashcard,
   onCreateSet,
   onCreateNote,
   onCreateFolder,
@@ -67,6 +69,14 @@ export function ShellHeader({
           </Button>
           {newItemOpen ? (
             <Card className="absolute right-0 z-30 mt-2 hidden w-60 overflow-hidden py-1 shadow-lg lg:block">
+              <ListRow icon={<PlusCircle className="h-4 w-4 text-cyan" />} onClick={onAddFlashcard}>
+                <span className="flex flex-1 items-center justify-between">
+                  <span>Add flashcard</span>
+                  <kbd className="rounded border border-line px-1 py-0.5 font-mono text-[10px] text-faint">
+                    N
+                  </kbd>
+                </span>
+              </ListRow>
               <ListRow icon={<SquareStack className="h-4 w-4" />} onClick={onCreateSet}>
                 {t("newFlashcardSet")}
               </ListRow>

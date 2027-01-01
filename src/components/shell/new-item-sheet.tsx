@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { FolderPlus, NotebookPen, SquareStack } from "lucide-react";
+import { FolderPlus, NotebookPen, PlusCircle, SquareStack } from "lucide-react";
 import { ListRow } from "@/components/ui/list-row";
 import { Modal } from "@/components/ui/modal";
 import { useIsMobile } from "@/components/shell/use-is-mobile";
@@ -9,6 +9,7 @@ import { useIsMobile } from "@/components/shell/use-is-mobile";
 type NewItemSheetProps = {
   open: boolean;
   onClose: () => void;
+  onAddFlashcard: () => void;
   onCreateSet: () => void;
   onCreateNote: () => void;
   onCreateFolder: () => void;
@@ -17,6 +18,7 @@ type NewItemSheetProps = {
 export function NewItemSheet({
   open,
   onClose,
+  onAddFlashcard,
   onCreateSet,
   onCreateNote,
   onCreateFolder,
@@ -38,6 +40,9 @@ export function NewItemSheet({
         onClose={onClose}
       >
         <div className="divide-y divide-line border-t border-line">
+          <ListRow icon={<PlusCircle className="h-4 w-4 text-cyan" />} onClick={onAddFlashcard}>
+            Add flashcard
+          </ListRow>
           <ListRow icon={<SquareStack className="h-4 w-4" />} onClick={onCreateSet}>
             {t("newFlashcardSet")}
           </ListRow>
