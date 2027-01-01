@@ -506,13 +506,14 @@
   "SettingsPage": {
     "eyebrow": "settings",
     "title": "Account settings",
-    "intro": "Your name, languages, appearance, and sign-in.",
+    "intro": "Your name, languages, appearance, sign-in, and connected agents.",
     "navLabel": "Settings sections",
     "nav": {
       "profile": "Profile",
       "languages": "Languages",
       "appearance": "Appearance",
-      "account": "Account"
+      "account": "Account",
+      "connections": "Connections"
     },
     "profileTitle": "Profile",
     "profileBody": "How your name appears in Kernel.",
@@ -554,6 +555,59 @@
       "current": "That current password does not match.",
       "next": "Use at least 6 characters.",
       "save": "The password could not be saved."
+    },
+    "connectionsTitle": "Connections",
+    "connectionsBody": "Let ChatGPT or another agent work with your Kernel library.",
+    "connections": {
+      "mcpUrl": "MCP server URL",
+      "copy": "Copy",
+      "copied": "Copied",
+      "stepPlugins": "In ChatGPT, open Plugins and add a custom MCP server.",
+      "stepAdd": "Paste the MCP server URL above.",
+      "stepOauth": "Sign in to Kernel when ChatGPT asks you to connect.",
+      "stepAllow": "Allow the requested access, then use the plugin in chat.",
+      "agentsTitle": "Connected agents",
+      "agentsBody": "Disconnect an agent to revoke its access immediately.",
+      "empty": "No agents are connected yet.",
+      "apiKey": "API key",
+      "oauth": "OAuth",
+      "disconnect": "Disconnect",
+      "keyTitle": "CLI API key",
+      "keyBody": "Create a key for command-line agents. The key is shown once.",
+      "createKey": "Create API key",
+      "errors": {
+        "unauthorized": "Sign in again to manage connections.",
+        "name": "Give the key a name.",
+        "failed": "That connection change could not be saved."
+      }
+    }
+  },
+  "ConnectPage": {
+    "eyebrow": "connect",
+    "title": "Allow this agent?",
+    "body": "The agent will act as you in Kernel. Review the access it asked for.",
+    "loading": "Loading the request…",
+    "missing": "This connection request is missing or expired.",
+    "framed": "Open this page directly to approve the agent.",
+    "clientUnverified": "Client name, as reported by the agent",
+    "unknownClient": "Unknown agent",
+    "redirectHost": "After you decide, you will return to {host}.",
+    "loopbackWarning": "This redirect points to a local address on your computer. Only allow it if you started it locally.",
+    "deviceCode": "Confirm this code matches your agent",
+    "deviceWarning": "If someone sent you this link, deny it.",
+    "deviceConfirm": "This code matches what my agent shows.",
+    "deviceDone": "Approved. You can return to your agent.",
+    "denied": "The request was denied.",
+    "alreadySettled": "This request was already decided.",
+    "allow": "Allow",
+    "deny": "Deny",
+    "codeLabel": "Enter the code from your agent",
+    "codeSubmit": "Find request",
+    "errors": {
+      "unauthorized": "Sign in again to continue.",
+      "failed": "The request could not be completed.",
+      "code": "That code was not found.",
+      "confirmCode": "Confirm the code before allowing access."
     }
   },
   "LandingPage": {

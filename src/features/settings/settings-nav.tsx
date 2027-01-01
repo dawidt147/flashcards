@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Languages, SlidersHorizontal, User, UserRound } from "lucide-react";
+import { Languages, Link2, SlidersHorizontal, User, UserRound } from "lucide-react";
 import { cn } from "@/lib/ui/cn";
 
 const sections = [
@@ -10,6 +10,7 @@ const sections = [
   { href: "/dashboard/settings/languages", key: "languages", icon: Languages },
   { href: "/dashboard/settings/appearance", key: "appearance", icon: SlidersHorizontal },
   { href: "/dashboard/settings/account", key: "account", icon: User },
+  { href: "/dashboard/settings/connections", key: "connections", icon: Link2 },
 ] as const;
 
 export function SettingsNav() {

@@ -1,8 +1,10 @@
 import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
+import { mcp } from "./mcp";
 
 const http = httpRouter();
+mcp.registerRoutes(http);
 
 function appendQueryParams(baseUrl: string, params: Record<string, string>) {
   const separator = baseUrl.includes("?") ? "&" : "?";

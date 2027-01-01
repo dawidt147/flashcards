@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
@@ -24,12 +24,23 @@ const registerErrors = [
   "unknown",
 ] as const;
 
+const emptySubscribe = () => () => {};
+
 export function AuthScreen() {
   const params = useSearchParams();
   const initialMode: AuthMode = params.get("mode") === "register" ? "register" : "login";
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const t = useTranslations("Auth");
   const activated = params.get("activated");
+  const origin = useSyncExternalStore(
+    emptySubscribe,
+    () => window.location.origin,
+    () => null,
+  );
+  const callbackUrl = safeCallbackUrl(
+    params.get("callbackUrl") ?? params.get("redirectTo"),
+    origin,
+  );
 
   return (
     <div className="grid min-h-dvh bg-bg text-ink lg:grid-cols-[1.05fr_1fr]">
@@ -65,7 +76,7 @@ export function AuthScreen() {
 
             <button
               type="button"
-              onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
+              onClick={() => signIn("google", { callbackUrl })}
               className="mt-7 flex h-11 w-full items-center justify-center gap-3 rounded-lg border border-line bg-surface text-sm font-medium hover:bg-raised"
             >
               <GoogleLogo width={18} height={18} />
@@ -81,7 +92,7 @@ export function AuthScreen() {
             </div>
 
             {mode === "login" ? (
-              <LoginPanel activated={activated} />
+              <LoginPanel activated={activated} callbackUrl={callbackUrl} />
             ) : (
               <RegisterPanel onSwitch={() => setMode("login")} />
             )}
@@ -119,7 +130,33 @@ function ModeTab({
   );
 }
 
-function LoginPanel({ activated }: { activated: string | null }) {
+function safeCallbackUrl(value: string | null, origin: string | null) {
+  if (!value) {
+    return "/dashboard";
+  }
+  if (value.startsWith("/") && !value.startsWith("//")) {
+    return value;
+  }
+  if (origin) {
+    try {
+      const parsed = new URL(value);
+      if (parsed.origin === origin) {
+        return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+      }
+    } catch {
+      return "/dashboard";
+    }
+  }
+  return "/dashboard";
+}
+
+function LoginPanel({
+  activated,
+  callbackUrl,
+}: {
+  activated: string | null;
+  callbackUrl: string;
+}) {
   const t = useTranslations("Auth");
   const [errorMessage, formAction, isPending] = useActionState(authenticate, undefined);
   const [showPassword, setShowPassword] = useState(false);
@@ -167,7 +204,7 @@ function LoginPanel({ activated }: { activated: string | null }) {
           hideLabel={t("screen.hidePassword")}
         />
       </Field>
-      <input type="hidden" name="redirectTo" value="/dashboard" />
+      <input type="hidden" name="redirectTo" value={callbackUrl} />
       <Button type="submit" disabled={isPending} className="h-11 w-full rounded-lg font-semibold">
         {t("login.submit")}
         <ArrowRight className="h-3.5 w-3.5" />

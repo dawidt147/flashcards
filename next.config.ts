@@ -2,9 +2,21 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from 'next-intl/plugin';
 
 const nextConfig: NextConfig = {
-  /* config options here */
   turbopack: {
     root: __dirname
+  },
+  async headers() {
+    return [
+      {
+        source: "/connect",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'none'",
+          },
+        ],
+      },
+    ];
   },
 };
 

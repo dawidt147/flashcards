@@ -8,17 +8,20 @@
  * @module
  */
 
+import type * as agentLibrary from "../agentLibrary.js";
 import type * as cardData from "../cardData.js";
 import type * as counters from "../counters.js";
 import type * as courses from "../courses.js";
 import type * as flashcards from "../flashcards.js";
 import type * as http from "../http.js";
 import type * as library from "../library.js";
+import type * as mcp from "../mcp.js";
 import type * as mobile from "../mobile.js";
 import type * as mobileAuth from "../mobileAuth.js";
 import type * as mobileAuthNode from "../mobileAuthNode.js";
 import type * as notes from "../notes.js";
 import type * as options from "../options.js";
+import type * as reviewSchedule from "../reviewSchedule.js";
 import type * as reviews from "../reviews.js";
 import type * as taxonomies from "../taxonomies.js";
 import type * as taxonomyRelationships from "../taxonomyRelationships.js";
@@ -32,17 +35,20 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  agentLibrary: typeof agentLibrary;
   cardData: typeof cardData;
   counters: typeof counters;
   courses: typeof courses;
   flashcards: typeof flashcards;
   http: typeof http;
   library: typeof library;
+  mcp: typeof mcp;
   mobile: typeof mobile;
   mobileAuth: typeof mobileAuth;
   mobileAuthNode: typeof mobileAuthNode;
   notes: typeof notes;
   options: typeof options;
+  reviewSchedule: typeof reviewSchedule;
   reviews: typeof reviews;
   taxonomies: typeof taxonomies;
   taxonomyRelationships: typeof taxonomyRelationships;
@@ -76,4 +82,6 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  mcp: import("@convex-dev/mcp/_generated/component.js").ComponentApi<"mcp">;
+};

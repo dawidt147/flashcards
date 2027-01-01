@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@convex-dev/mcp':
+        specifier: ^0.1.0
+        version: 0.1.0(convex@1.52.0(react@19.2.4))(prettier@3.9.6)(react@19.2.4)(typescript@5.9.3)(zod@4.4.3)
       '@dnd-kit/helpers':
         specifier: ^0.5.0
         version: 0.5.0
@@ -24,8 +27,8 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
       convex:
-        specifier: ^1.41.0
-        version: 1.41.0(react@19.2.4)
+        specifier: ^1.52.0
+        version: 1.52.0(react@19.2.4)
       crypto-random-string:
         specifier: ^5.0.0
         version: 5.0.0
@@ -177,6 +180,25 @@ packages:
   '@babel/types@7.29.7':
     resolution: {integrity: sha512-4zBIxpPzowiZpusoFkyGVwakdRJUyuH5PxQ/PrqghfdFWWasvnCdPfQXHrenDai+gyLARulZjZowCOj6fjT4pA==}
     engines: {node: '>=6.9.0'}
+
+  '@convex-dev/batch-worker@0.3.5':
+    resolution: {integrity: sha512-kTxLGy1TXRN6WLcENcoRWWnvPshv1sIZp2EpPqGqCB4FxDI7m8tEHUr+jCLdhGtSZT1UHkWtb1w8YYuEzTxHWQ==}
+    peerDependencies:
+      convex: ^1.43.0
+
+  '@convex-dev/mcp@0.1.0':
+    resolution: {integrity: sha512-TITikIqZIztOeuRu2dP2KtlV5KGF10uiBwZ3ao213JzTIn57w5c+gwkh+OQmpcqyYFRDaExciZ9iyVL5jexflw==}
+    peerDependencies:
+      convex: ^1.43.0
+
+  '@convex-dev/rate-limiter@0.4.3':
+    resolution: {integrity: sha512-IXIEGbZBANC5B23pGmIui7p49kSiltNWyJ7wX7nFmkR396X/Oj9ebgScgxSJMAW7DkhpUtt1NAnQHhjB0v6a/A==}
+    peerDependencies:
+      convex: ^1.43.0
+      react: ^18.2.0 || ^19.0.0
+    peerDependenciesMeta:
+      react:
+        optional: true
 
   '@dnd-kit/abstract@0.5.0':
     resolution: {integrity: sha512-hi13iMJgjPX/KDYVKg5VeDIhmYiV6buc9bAX+tCLYf4QdyYjPbsXjn2sPo6m7fQ6SGJBEFgHJ2PemeKDUbwBaA==}
@@ -1455,9 +1477,34 @@ packages:
   convert-source-map@2.0.0:
     resolution: {integrity: sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==}
 
-  convex@1.41.0:
-    resolution: {integrity: sha512-euxVf6yfpB7/VGKOobkLgjpbJidsUgW+b0ezonEyCUPqlpHFwR4/yIiI1hjjErzraiw91GxrtxpXQClMLNqU+w==}
-    engines: {node: '>=18.0.0', npm: '>=7.0.0'}
+  convex-helpers@0.1.140:
+    resolution: {integrity: sha512-EUFf8lQGig2OrmA+wSmJpSSj97Z4lyA1EdsqAWpotZMUSSPmeqORaf/rrRkDnajGAVH7rZGxP7eQqU7e3WO2RA==}
+    hasBin: true
+    peerDependencies:
+      '@standard-schema/spec': ^1.0.0
+      convex: ^1.49.0
+      hono: ^4.0.5
+      prettier: ^3.0.0
+      react: ^17.0.2 || ^18.0.0 || ^19.0.0
+      typescript: ^5.5 || ^6.0.0 || ^7.0.0
+      zod: ^3.25.0 || ^4.0.0
+    peerDependenciesMeta:
+      '@standard-schema/spec':
+        optional: true
+      hono:
+        optional: true
+      prettier:
+        optional: true
+      react:
+        optional: true
+      typescript:
+        optional: true
+      zod:
+        optional: true
+
+  convex@1.52.0:
+    resolution: {integrity: sha512-2EXZvzLKsXIXqe9nA+1P51aDBw4E1pKIaR6MxrkwVQyqcXpei/6xY804Js60smYjX+bregNbL3LN64OQWyHuHw==}
+    engines: {node: '>=22.0.0', npm: '>=7.0.0'}
     hasBin: true
     peerDependencies:
       '@auth0/auth0-react': ^2.0.1
@@ -2739,8 +2786,8 @@ packages:
     resolution: {integrity: sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA==}
     engines: {node: '>=0.10.0'}
 
-  ws@8.20.1:
-    resolution: {integrity: sha512-It4dO0K5v//JtTXuPkfEOaI3uUN87iYPnqo/ZzqCoG3g8uhA66QUMs/SrM0YK7/NAu+r4LMh/9dq2A7k+rHs+w==}
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -2878,6 +2925,43 @@ snapshots:
     dependencies:
       '@babel/helper-string-parser': 7.29.7
       '@babel/helper-validator-identifier': 7.29.7
+
+  '@convex-dev/batch-worker@0.3.5(convex@1.52.0(react@19.2.4))(prettier@3.9.6)(react@19.2.4)(typescript@5.9.3)(zod@4.4.3)':
+    dependencies:
+      convex: 1.52.0(react@19.2.4)
+      convex-helpers: 0.1.140(convex@1.52.0(react@19.2.4))(prettier@3.9.6)(react@19.2.4)(typescript@5.9.3)(zod@4.4.3)
+    transitivePeerDependencies:
+      - '@standard-schema/spec'
+      - hono
+      - prettier
+      - react
+      - typescript
+      - zod
+
+  '@convex-dev/mcp@0.1.0(convex@1.52.0(react@19.2.4))(prettier@3.9.6)(react@19.2.4)(typescript@5.9.3)(zod@4.4.3)':
+    dependencies:
+      '@convex-dev/rate-limiter': 0.4.3(convex@1.52.0(react@19.2.4))(prettier@3.9.6)(react@19.2.4)(typescript@5.9.3)(zod@4.4.3)
+      convex: 1.52.0(react@19.2.4)
+    transitivePeerDependencies:
+      - '@standard-schema/spec'
+      - hono
+      - prettier
+      - react
+      - typescript
+      - zod
+
+  '@convex-dev/rate-limiter@0.4.3(convex@1.52.0(react@19.2.4))(prettier@3.9.6)(react@19.2.4)(typescript@5.9.3)(zod@4.4.3)':
+    dependencies:
+      '@convex-dev/batch-worker': 0.3.5(convex@1.52.0(react@19.2.4))(prettier@3.9.6)(react@19.2.4)(typescript@5.9.3)(zod@4.4.3)
+      convex: 1.52.0(react@19.2.4)
+    optionalDependencies:
+      react: 19.2.4
+    transitivePeerDependencies:
+      - '@standard-schema/spec'
+      - hono
+      - prettier
+      - typescript
+      - zod
 
   '@dnd-kit/abstract@0.5.0':
     dependencies:
@@ -3958,11 +4042,20 @@ snapshots:
 
   convert-source-map@2.0.0: {}
 
-  convex@1.41.0(react@19.2.4):
+  convex-helpers@0.1.140(convex@1.52.0(react@19.2.4))(prettier@3.9.6)(react@19.2.4)(typescript@5.9.3)(zod@4.4.3):
+    dependencies:
+      convex: 1.52.0(react@19.2.4)
+    optionalDependencies:
+      prettier: 3.9.6
+      react: 19.2.4
+      typescript: 5.9.3
+      zod: 4.4.3
+
+  convex@1.52.0(react@19.2.4):
     dependencies:
       esbuild: 0.27.0
       prettier: 3.9.6
-      ws: 8.20.1
+      ws: 8.23.1
     optionalDependencies:
       react: 19.2.4
     transitivePeerDependencies:
@@ -5511,7 +5604,7 @@ snapshots:
 
   word-wrap@1.2.5: {}
 
-  ws@8.20.1: {}
+  ws@8.23.1: {}
 
   yallist@3.1.1: {}
 

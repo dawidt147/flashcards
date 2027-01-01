@@ -1,8 +1,10 @@
 import crypto from "crypto";
 
-const AUDIENCE = "kernel-mobile";
+const MOBILE_AUDIENCE = "kernel-mobile";
+const WEB_AUDIENCE = "kernel-web";
 const KEY_ID = "kernel-mobile-1";
-const TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60; // 30 days
+const MOBILE_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60; // 30 days
+const WEB_TOKEN_TTL_SECONDS = 15 * 60; // 15 minutes
 
 function base64Url(input: Buffer | string) {
   return Buffer.from(input)
@@ -12,7 +14,11 @@ function base64Url(input: Buffer | string) {
     .replace(/\//g, "_");
 }
 
-export function signMobileJwt(payload: { sub: string; email: string }) {
+function signJwt(
+  payload: { sub: string; email: string },
+  audience: string,
+  ttlSeconds: number,
+) {
   const encodedKey = process.env.MOBILE_JWT_PRIVATE_KEY;
   const issuer = process.env.MOBILE_JWT_ISSUER ?? "https://kernel.local";
 
@@ -34,11 +40,11 @@ export function signMobileJwt(payload: { sub: string; email: string }) {
   const body = base64Url(
     JSON.stringify({
       iss: issuer,
-      aud: AUDIENCE,
+      aud: audience,
       sub: payload.sub,
       email: payload.email,
       iat: now,
-      exp: now + TOKEN_TTL_SECONDS,
+      exp: now + ttlSeconds,
     }),
   );
 
@@ -46,4 +52,12 @@ export function signMobileJwt(payload: { sub: string; email: string }) {
   const signature = crypto.sign("RSA-SHA256", Buffer.from(signingInput), privateKeyPem);
 
   return `${signingInput}.${base64Url(signature)}`;
+}
+
+export function signMobileJwt(payload: { sub: string; email: string }) {
+  return signJwt(payload, MOBILE_AUDIENCE, MOBILE_TOKEN_TTL_SECONDS);
+}
+
+export function signWebJwt(payload: { sub: string; email: string }) {
+  return signJwt(payload, WEB_AUDIENCE, WEB_TOKEN_TTL_SECONDS);
 }

@@ -9,9 +9,10 @@ export const authConfig = {
       const isLoggedIn = !!auth?.user;
       const isOnDashboard = nextUrl.pathname.startsWith('/dashboard');
       const isOnboarding = nextUrl.pathname.startsWith('/onboarding');
+      const isConnect = nextUrl.pathname.startsWith('/connect');
       const isAsset = nextUrl.pathname.startsWith('/assets/');
 
-      if (isOnboarding) {
+      if (isOnboarding || isConnect) {
         if (isLoggedIn) return true;
         return false;
       }

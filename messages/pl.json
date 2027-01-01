@@ -506,13 +506,14 @@
   "SettingsPage": {
     "eyebrow": "ustawienia",
     "title": "Ustawienia konta",
-    "intro": "Imię, języki, wygląd i logowanie.",
+    "intro": "Imię, języki, wygląd, logowanie i połączeni agenci.",
     "navLabel": "Sekcje ustawień",
     "nav": {
       "profile": "Profil",
       "languages": "Języki",
       "appearance": "Wygląd",
-      "account": "Konto"
+      "account": "Konto",
+      "connections": "Połączenia"
     },
     "profileTitle": "Profil",
     "profileBody": "Jak Twoje imię wygląda w Kernel.",
@@ -554,6 +555,59 @@
       "current": "Obecne hasło się nie zgadza.",
       "next": "Użyj co najmniej 6 znaków.",
       "save": "Nie udało się zapisać hasła."
+    },
+    "connectionsTitle": "Połączenia",
+    "connectionsBody": "Pozwól ChatGPT albo innemu agentowi pracować z Twoją biblioteką Kernel.",
+    "connections": {
+      "mcpUrl": "Adres serwera MCP",
+      "copy": "Kopiuj",
+      "copied": "Skopiowano",
+      "stepPlugins": "W ChatGPT otwórz Plugins i dodaj własny serwer MCP.",
+      "stepAdd": "Wklej powyższy adres serwera MCP.",
+      "stepOauth": "Zaloguj się do Kernel, gdy ChatGPT poprosi o połączenie.",
+      "stepAllow": "Zezwól na żądany dostęp, a potem użyj wtyczki w czacie.",
+      "agentsTitle": "Połączeni agenci",
+      "agentsBody": "Rozłącz agenta, aby natychmiast odebrać mu dostęp.",
+      "empty": "Żaden agent nie jest jeszcze połączony.",
+      "apiKey": "Klucz API",
+      "oauth": "OAuth",
+      "disconnect": "Rozłącz",
+      "keyTitle": "Klucz API dla CLI",
+      "keyBody": "Utwórz klucz dla agentów wiersza poleceń. Klucz pokażemy tylko raz.",
+      "createKey": "Utwórz klucz API",
+      "errors": {
+        "unauthorized": "Zaloguj się ponownie, aby zarządzać połączeniami.",
+        "name": "Nadaj kluczowi nazwę.",
+        "failed": "Nie udało się zapisać tej zmiany połączenia."
+      }
+    }
+  },
+  "ConnectPage": {
+    "eyebrow": "połączenie",
+    "title": "Zezwolić temu agentowi?",
+    "body": "Agent będzie działał jako Ty w Kernel. Sprawdź, o jaki dostęp prosi.",
+    "loading": "Ładowanie prośby…",
+    "missing": "Ta prośba o połączenie wygasła albo jej nie ma.",
+    "framed": "Otwórz tę stronę bezpośrednio, aby zatwierdzić agenta.",
+    "clientUnverified": "Nazwa klienta podana przez agenta",
+    "unknownClient": "Nieznany agent",
+    "redirectHost": "Po decyzji wrócisz na {host}.",
+    "loopbackWarning": "To przekierowanie prowadzi na lokalny adres na Twoim komputerze. Zezwól tylko, jeśli sam je uruchomiłeś.",
+    "deviceCode": "Potwierdź, że ten kod zgadza się z kodem agenta",
+    "deviceWarning": "Jeśli ktoś wysłał Ci ten link, odmów.",
+    "deviceConfirm": "Ten kod zgadza się z tym, co pokazuje mój agent.",
+    "deviceDone": "Zatwierdzono. Możesz wrócić do agenta.",
+    "denied": "Prośba została odrzucona.",
+    "alreadySettled": "Ta prośba została już rozstrzygnięta.",
+    "allow": "Zezwól",
+    "deny": "Odmów",
+    "codeLabel": "Wpisz kod z agenta",
+    "codeSubmit": "Znajdź prośbę",
+    "errors": {
+      "unauthorized": "Zaloguj się ponownie, aby kontynuować.",
+      "failed": "Nie udało się dokończyć prośby.",
+      "code": "Nie znaleziono tego kodu.",
+      "confirmCode": "Potwierdź kod, zanim zezwolisz na dostęp."
     }
   },
   "LandingPage": {
