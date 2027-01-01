@@ -138,4 +138,29 @@ export default defineSchema({
   })
     .index("byUserMeta", ["userId", "name"])
     .index("byNameAndValue", ["name", "value"]),
+
+  pushDevices: defineTable({
+    userId: v.id("users"),
+    platform: v.union(v.literal("web"), v.literal("ios")),
+    endpoint: v.string(),
+    p256dh: v.optional(v.string()),
+    auth: v.optional(v.string()),
+    label: v.optional(v.string()),
+    updatedAt: v.number(),
+  })
+    .index("byUserId", ["userId"])
+    .index("byUserIdAndEndpoint", ["userId", "endpoint"]),
+
+  reminderSettings: defineTable({
+    userId: v.id("users"),
+    enabled: v.boolean(),
+    reminderHour: v.number(),
+    timezone: v.string(),
+    streakSaver: v.boolean(),
+    lastNotifiedDay: v.optional(v.string()),
+    lastStreakNotifiedDay: v.optional(v.string()),
+    updatedAt: v.number(),
+  })
+    .index("byUserId", ["userId"])
+    .index("byEnabled", ["enabled"]),
 });

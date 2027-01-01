@@ -2,13 +2,14 @@
 
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Languages, Link2, SlidersHorizontal, User, UserRound } from "lucide-react";
+import { Bell, Languages, Link2, SlidersHorizontal, User, UserRound } from "lucide-react";
 import { cn } from "@/lib/ui/cn";
 
 const sections = [
   { href: "/dashboard/settings/profile", key: "profile", icon: UserRound },
   { href: "/dashboard/settings/languages", key: "languages", icon: Languages },
   { href: "/dashboard/settings/appearance", key: "appearance", icon: SlidersHorizontal },
+  { href: "/dashboard/settings/reminders", key: "reminders", icon: Bell },
   { href: "/dashboard/settings/account", key: "account", icon: User },
   { href: "/dashboard/settings/connections", key: "connections", icon: Link2 },
 ] as const;
