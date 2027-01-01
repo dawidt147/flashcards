@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "@/auth";
+import { LocaleProvider } from "@/i18n";
 import { ThemeProvider, useThemePreference } from "@/theme";
 
 function AppStack() {
@@ -55,9 +56,11 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <AuthProvider>
-          <AppStack />
-        </AuthProvider>
+        <LocaleProvider>
+          <AuthProvider>
+            <AppStack />
+          </AuthProvider>
+        </LocaleProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

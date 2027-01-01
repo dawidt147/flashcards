@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { LogOut, Monitor, Moon, Sun, X } from "lucide-react-native";
 import { api } from "@convex/_generated/api";
 import { useAuth } from "@/auth";
+import { useLocale } from "@/i18n";
 import { useThemePreference, type ThemePreference } from "@/theme";
 
 const LESSON_SIZES = [10, 15, 20, 30] as const;
@@ -21,6 +22,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { session, apiUrl, signOut } = useAuth();
   const { preference, setPreference, colors } = useThemePreference();
+  const { locale, setLocale, t } = useLocale();
 
   const home = useQuery(api.mobile.getHome);
   const studySettings = useQuery(api.studySettings.getMobileStudySettings);
@@ -29,9 +31,10 @@ export default function SettingsScreen() {
   const saveLanguages = useMutation(api.mobile.saveMobileLanguages);
   const saveStudy = useMutation(api.studySettings.saveMobileStudySettings);
   const saveReminders = useMutation(api.mobile.saveMobileReminderSettings);
+  const resetAvatar = useMutation(api.mobile.resetMobileAvatar);
 
   const appVersion = Constants.expoConfig?.version ?? "1.0.0";
-  const displayName = home?.name || session?.userName || "Signed in";
+  const displayName = home?.name || session?.userName || t("signedIn");
   const initials = displayName
     .split(/\s+/)
     .filter(Boolean)
@@ -80,16 +83,16 @@ export default function SettingsScreen() {
   }
 
   const options: Array<{ key: ThemePreference; label: string; icon: "system" | "dark" | "light" }> = [
-    { key: "system", label: "System", icon: "system" },
-    { key: "dark", label: "Dark", icon: "dark" },
-    { key: "light", label: "Light", icon: "light" },
+    { key: "system", label: t("system"), icon: "system" },
+    { key: "dark", label: t("dark"), icon: "dark" },
+    { key: "light", label: t("light"), icon: "light" },
   ];
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]} edges={["top", "bottom"]}>
       <View style={[styles.topBar, { borderBottomColor: colors.line }]}>
         <View style={{ width: 36 }} />
-        <Text style={[styles.topTitle, { color: colors.ink }]}>Settings</Text>
+        <Text style={[styles.topTitle, { color: colors.ink }]}>{t("settings")}</Text>
         <Pressable
           onPress={() => router.back()}
           hitSlop={10}
@@ -100,7 +103,7 @@ export default function SettingsScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={[styles.sectionLabel, { color: colors.faint }]}>ACCOUNT</Text>
+        <Text style={[styles.sectionLabel, { color: colors.faint }]}>{t("account")}</Text>
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]}>
           <View style={styles.accountRow}>
             {home?.avatarUrl ? (
@@ -117,9 +120,82 @@ export default function SettingsScreen() {
               ) : null}
             </View>
           </View>
+
+          <View style={[styles.avatarActions, { borderTopColor: colors.line }]}>
+            {home?.hasGoogleAvatar ? (
+              <Pressable
+                onPress={() => void resetAvatar({ mode: "google" })}
+                style={[
+                  styles.choicePill,
+                  {
+                    borderColor: home.avatarSource === "google" ? colors.cyan : colors.line,
+                    backgroundColor: home.avatarSource === "google" ? colors.raised : colors.bg,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.choiceText,
+                    { color: home.avatarSource === "google" ? colors.ink : colors.muted },
+                  ]}
+                >
+                  {t("useGooglePhoto")}
+                </Text>
+              </Pressable>
+            ) : null}
+            <Pressable
+              onPress={() => void resetAvatar({ mode: "initials" })}
+              style={[
+                styles.choicePill,
+                {
+                  borderColor: !home?.avatarUrl ? colors.cyan : colors.line,
+                  backgroundColor: !home?.avatarUrl ? colors.raised : colors.bg,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.choiceText,
+                  { color: !home?.avatarUrl ? colors.ink : colors.muted },
+                ]}
+              >
+                {t("useInitials")}
+              </Text>
+            </Pressable>
+          </View>
+          <Text style={[styles.hintText, { color: colors.faint }]}>{t("avatarHint")}</Text>
         </View>
 
-        <Text style={[styles.sectionLabel, { color: colors.faint, marginTop: 22 }]}>STUDY LANGUAGES</Text>
+        <Text style={[styles.sectionLabel, { color: colors.faint, marginTop: 22 }]}>{t("appLanguage")}</Text>
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+          <View style={styles.themeRow}>
+            {([
+              { code: "en", label: "English" },
+              { code: "pl", label: "Polski" },
+            ] as const).map((item) => {
+              const active = locale === item.code;
+              return (
+                <Pressable
+                  key={item.code}
+                  onPress={() => setLocale(item.code)}
+                  style={[
+                    styles.themeOption,
+                    {
+                      borderColor: active ? colors.cyan : colors.line,
+                      backgroundColor: active ? colors.raised : colors.bg,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.themeOptionText, { color: active ? colors.ink : colors.muted }]}>
+                    {item.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <Text style={[styles.sectionLabel, { color: colors.faint, marginTop: 22 }]}>{t("studyLanguages")}</Text>
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]}>
           <View style={styles.themeRow}>
             {([
@@ -150,9 +226,9 @@ export default function SettingsScreen() {
 
         {studySettings ? (
           <>
-            <Text style={[styles.sectionLabel, { color: colors.faint, marginTop: 22 }]}>STUDY & FSRS</Text>
+            <Text style={[styles.sectionLabel, { color: colors.faint, marginTop: 22 }]}>{t("studyFsrs")}</Text>
             <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]}>
-              <Text style={[styles.fieldLabel, { color: colors.muted }]}>Cards per lesson</Text>
+              <Text style={[styles.fieldLabel, { color: colors.muted }]}>{t("cardsPerLesson")}</Text>
               <View style={styles.pillRow}>
                 {LESSON_SIZES.map((size) => {
                   const active = studySettings.cardsPerLesson === size;
@@ -177,7 +253,7 @@ export default function SettingsScreen() {
               </View>
 
               <Text style={[styles.fieldLabel, { color: colors.muted, marginTop: 14 }]}>
-                New cards per lesson
+                {t("newCardsPerLesson")}
               </Text>
               <View style={styles.pillRow}>
                 {NEW_BUDGETS.map((count) => {
@@ -203,7 +279,7 @@ export default function SettingsScreen() {
               </View>
 
               <Text style={[styles.fieldLabel, { color: colors.muted, marginTop: 14 }]}>
-                Target retention (FSRS)
+                {t("targetRetention")}
               </Text>
               <View style={styles.pillRow}>
                 {RETENTIONS.map((item) => {
@@ -229,7 +305,7 @@ export default function SettingsScreen() {
               </View>
 
               <Text style={[styles.fieldLabel, { color: colors.muted, marginTop: 14 }]}>
-                Default front side
+                {t("defaultFrontSide")}
               </Text>
               <View style={styles.pillRow}>
                 {(["term", "definition"] as const).map((side) => {
@@ -247,7 +323,7 @@ export default function SettingsScreen() {
                       ]}
                     >
                       <Text style={[styles.choiceText, { color: active ? colors.ink : colors.muted }]}>
-                        {side === "term" ? "Term" : "Definition"}
+                        {side === "term" ? t("term") : t("definition")}
                       </Text>
                     </Pressable>
                   );
@@ -255,7 +331,7 @@ export default function SettingsScreen() {
               </View>
 
               <View style={[styles.switchRow, { borderTopColor: colors.line }]}>
-                <Text style={[styles.switchLabel, { color: colors.ink }]}>Show interval previews</Text>
+                <Text style={[styles.switchLabel, { color: colors.ink }]}>{t("showIntervalPreviews")}</Text>
                 <Switch
                   value={studySettings.showIntervalPreviews}
                   onValueChange={(v) => updateStudy({ showIntervalPreviews: v })}
@@ -264,7 +340,7 @@ export default function SettingsScreen() {
               </View>
 
               <View style={[styles.switchRow, { borderTopColor: colors.line }]}>
-                <Text style={[styles.switchLabel, { color: colors.ink }]}>Re-test missed cards</Text>
+                <Text style={[styles.switchLabel, { color: colors.ink }]}>{t("retestMissedCards")}</Text>
                 <Switch
                   value={studySettings.requeueAgain}
                   onValueChange={(v) => updateStudy({ requeueAgain: v })}
@@ -277,10 +353,10 @@ export default function SettingsScreen() {
 
         {reminderSync ? (
           <>
-            <Text style={[styles.sectionLabel, { color: colors.faint, marginTop: 22 }]}>REMINDERS</Text>
+            <Text style={[styles.sectionLabel, { color: colors.faint, marginTop: 22 }]}>{t("reminders")}</Text>
             <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]}>
               <View style={styles.switchRowFirst}>
-                <Text style={[styles.switchLabel, { color: colors.ink }]}>Daily study reminders</Text>
+                <Text style={[styles.switchLabel, { color: colors.ink }]}>{t("dailyReminders")}</Text>
                 <Switch
                   value={reminderSync.enabled}
                   onValueChange={(v) => updateReminders({ enabled: v })}
@@ -289,7 +365,7 @@ export default function SettingsScreen() {
               </View>
 
               <Text style={[styles.fieldLabel, { color: colors.muted, marginTop: 12 }]}>
-                Reminder hour
+                {t("reminderHour")}
               </Text>
               <View style={styles.pillRow}>
                 {REMINDER_HOURS.map((hour) => {
@@ -315,7 +391,7 @@ export default function SettingsScreen() {
               </View>
 
               <View style={[styles.switchRow, { borderTopColor: colors.line }]}>
-                <Text style={[styles.switchLabel, { color: colors.ink }]}>Evening streak saver</Text>
+                <Text style={[styles.switchLabel, { color: colors.ink }]}>{t("eveningStreakSaver")}</Text>
                 <Switch
                   value={reminderSync.streakSaver}
                   onValueChange={(v) => updateReminders({ streakSaver: v })}
@@ -326,7 +402,7 @@ export default function SettingsScreen() {
           </>
         ) : null}
 
-        <Text style={[styles.sectionLabel, { color: colors.faint, marginTop: 22 }]}>APPEARANCE</Text>
+        <Text style={[styles.sectionLabel, { color: colors.faint, marginTop: 22 }]}>{t("appearance")}</Text>
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]}>
           <View style={styles.themeRow}>
             {options.map((opt) => {
@@ -359,14 +435,14 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        <Text style={[styles.sectionLabel, { color: colors.faint, marginTop: 22 }]}>APP</Text>
+        <Text style={[styles.sectionLabel, { color: colors.faint, marginTop: 22 }]}>{t("app")}</Text>
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]}>
           <View style={styles.infoRow}>
-            <Text style={[styles.infoKey, { color: colors.muted }]}>Version</Text>
+            <Text style={[styles.infoKey, { color: colors.muted }]}>{t("version")}</Text>
             <Text style={[styles.infoVal, { color: colors.ink }]}>{appVersion}</Text>
           </View>
           <View style={[styles.infoRow, { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12, marginTop: 12 }]}>
-            <Text style={[styles.infoKey, { color: colors.muted }]}>Web server</Text>
+            <Text style={[styles.infoKey, { color: colors.muted }]}>{t("webServer")}</Text>
             <Text style={[styles.infoVal, { color: colors.faint }]} numberOfLines={1}>
               {apiUrl.replace(/^https?:\/\//, "")}
             </Text>
@@ -385,7 +461,7 @@ export default function SettingsScreen() {
           ]}
         >
           <LogOut color={colors.rose} size={16} />
-          <Text style={[styles.signOutText, { color: colors.rose }]}>Sign out</Text>
+          <Text style={[styles.signOutText, { color: colors.rose }]}>{t("signOut")}</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>
@@ -425,6 +501,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   avatarInitials: { fontSize: 16, fontWeight: "700" },
+  avatarActions: {
+    marginTop: 14,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  hintText: { marginTop: 8, fontSize: 12 },
   accountName: { fontSize: 18, fontWeight: "700" },
   accountSub: { marginTop: 2, fontSize: 14 },
   fieldLabel: { fontSize: 12, fontWeight: "600", marginBottom: 8 },

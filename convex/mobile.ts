@@ -124,6 +124,8 @@ export const getHome = query({
     return {
       name: meta.get("displayName") || user.userName,
       avatarUrl: meta.get("avatarUrl") ?? null,
+      avatarSource: meta.get("avatarSource") ?? "initials",
+      hasGoogleAvatar: Boolean(meta.get("googleAvatarUrl")),
       nativeLanguage: (meta.get("nativeLanguage") as "english" | "polish" | undefined) ?? "english",
       learningLanguage: (meta.get("learningLanguage") as "english" | "polish" | undefined) ?? "polish",
       languagePair,
@@ -861,5 +863,59 @@ export const deleteMobileNote = mutation({
 
     await ctx.db.delete("notes", note._id);
     return true;
+  },
+});
+
+export const resetMobileAvatar = mutation({
+  args: {
+    mode: v.union(v.literal("google"), v.literal("initials")),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+
+    const getMeta = async (name: string) =>
+      await ctx.db
+        .query("userMeta")
+        .withIndex("byUserMeta", (q) => q.eq("userId", user._id).eq("name", name))
+        .first();
+
+    const setMeta = async (name: string, value: string) => {
+      const existing = await getMeta(name);
+      if (existing) {
+        await ctx.db.patch("userMeta", existing._id, { value });
+      } else {
+        await ctx.db.insert("userMeta", { userId: user._id, name, value });
+      }
+    };
+
+    const deleteMeta = async (name: string) => {
+      const existing = await getMeta(name);
+      if (existing) {
+        await ctx.db.delete("userMeta", existing._id);
+      }
+    };
+
+    const storageRow = await getMeta("avatarStorageId");
+    if (storageRow?.value) {
+      try {
+        await ctx.storage.delete(storageRow.value as Id<"_storage">);
+      } catch {
+        // Ignore already deleted storage object
+      }
+      await deleteMeta("avatarStorageId");
+    }
+
+    if (args.mode === "google") {
+      const googleRow = await getMeta("googleAvatarUrl");
+      if (googleRow?.value) {
+        await setMeta("avatarUrl", googleRow.value);
+        await setMeta("avatarSource", "google");
+        return { url: googleRow.value, source: "google" };
+      }
+    }
+
+    await deleteMeta("avatarUrl");
+    await setMeta("avatarSource", "initials");
+    return { url: null, source: "initials" };
   },
 });
