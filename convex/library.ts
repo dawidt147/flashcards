@@ -64,6 +64,7 @@ export const getAuthorLibrary = query({
         title: folder.title,
         parentId: folder.parentId ?? null,
         parentSlug: folder.parentId ? (folderSlugById.get(folder.parentId) ?? null) : null,
+        color: folder.color ?? null,
       })),
       sets,
     };

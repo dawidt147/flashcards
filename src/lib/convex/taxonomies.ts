@@ -2,6 +2,8 @@ import { api } from "@/root/convex/_generated/api";
 import type { Doc, Id } from "@/root/convex/_generated/dataModel";
 import { getConvexClient } from "./client";
 
+import type { FolderColor } from "@/types/interfaces";
+
 export async function createTaxonomy(
   authorId: Id<"users">,
   type: string,
@@ -9,6 +11,7 @@ export async function createTaxonomy(
   title: string,
   description: string,
   parentId?: Id<"taxonomies">,
+  color?: FolderColor,
 ): Promise<Id<"taxonomies">> {
   const client = getConvexClient();
   const slug = await getUniqueTaxonomySlug(generatedSlug, type, authorId);
@@ -20,6 +23,7 @@ export async function createTaxonomy(
     title,
     description,
     ...(parentId ? { parentId } : {}),
+    ...(color ? { color } : {}),
   });
 }
 

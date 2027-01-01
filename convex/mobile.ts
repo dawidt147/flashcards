@@ -217,6 +217,7 @@ export const getLibrary = query({
         id: folder._id,
         slug: folder.slug,
         title: folder.title,
+        color: folder.color ?? null,
         parentId: folder.parentId ?? null,
         parentSlug: folder.parentId ? (folderSlugById.get(folder.parentId) ?? null) : null,
       })),
@@ -724,6 +725,15 @@ export const createMobileFolder = mutation({
   args: {
     title: v.string(),
     parentSlug: v.optional(v.string()),
+    color: v.optional(
+      v.union(
+        v.literal("mint"),
+        v.literal("cyan"),
+        v.literal("violet"),
+        v.literal("amber"),
+        v.literal("rose"),
+      ),
+    ),
   },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
@@ -772,13 +782,14 @@ export const createMobileFolder = mutation({
       slug = `${baseSlug}-${suffix++}`;
     }
 
-    const id = await ctx.db.insert("taxonomies", {
+    const id =     await ctx.db.insert("taxonomies", {
       authorId: user._id,
       type: "folder",
       slug,
       title,
       description: "",
       ...(parentId ? { parentId } : {}),
+      ...(args.color ? { color: args.color } : {}),
     });
 
     return { id, slug, title };

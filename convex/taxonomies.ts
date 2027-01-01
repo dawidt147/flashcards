@@ -43,6 +43,15 @@ export const createTaxonomy = mutation({
     title: v.string(),
     description: v.string(),
     parentId: v.optional(v.id("taxonomies")),
+    color: v.optional(
+      v.union(
+        v.literal("mint"),
+        v.literal("cyan"),
+        v.literal("violet"),
+        v.literal("amber"),
+        v.literal("rose"),
+      ),
+    ),
   },
   handler: async (ctx, args) => {
     await requireServerOrUser(ctx, args.authorId);
@@ -57,6 +66,7 @@ export const createTaxonomy = mutation({
       title: args.title,
       description: args.description,
       ...(args.parentId ? { parentId: args.parentId } : {}),
+      ...(args.color ? { color: args.color } : {}),
     });
   },
 });

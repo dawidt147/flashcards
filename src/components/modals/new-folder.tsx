@@ -9,7 +9,16 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { TextField } from "@/components/ui/text-field";
 import { flattenFolderTree } from "@/lib/folders/tree";
-import type { Folder } from "@/types/interfaces";
+import { cn } from "@/lib/ui/cn";
+import type { Folder, FolderColor } from "@/types/interfaces";
+
+const FOLDER_COLORS: Array<{ id: FolderColor; bg: string; label: string }> = [
+  { id: "mint", bg: "bg-mint", label: "Mint" },
+  { id: "cyan", bg: "bg-cyan", label: "Cyan" },
+  { id: "violet", bg: "bg-violet", label: "Violet" },
+  { id: "amber", bg: "bg-amber", label: "Amber" },
+  { id: "rose", bg: "bg-rose", label: "Rose" },
+];
 
 type ModalNewFolderProps = {
   folders: Folder[];
@@ -26,6 +35,7 @@ const ModalNewFolder = ({
   const titleId = useId();
   const parentId = useId();
   const [parentSlug, setParentSlug] = useState(defaultParentSlug ?? "");
+  const [color, setColor] = useState<FolderColor>("violet");
   const [state, formAction, isPending] = useActionState(createFolder, undefined);
   const flatFolders = flattenFolderTree(folders).filter((item) => item.depth < 4);
 
@@ -40,6 +50,7 @@ const ModalNewFolder = ({
     const formData = new FormData(event.currentTarget);
     formData.set("description", "");
     formData.set("parentSlug", parentSlug);
+    formData.set("color", color);
 
     startTransition(() => {
       formAction(formData);
@@ -76,6 +87,31 @@ const ModalNewFolder = ({
             </select>
           </label>
         ) : null}
+        <div>
+          <span className="text-sm font-medium">Color</span>
+          <div className="mt-2 flex gap-2.5" role="radiogroup" aria-label="Folder color">
+            {FOLDER_COLORS.map((swatch) => {
+              const selected = color === swatch.id;
+              return (
+                <button
+                  key={swatch.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  aria-label={swatch.label}
+                  onClick={() => setColor(swatch.id)}
+                  className={cn(
+                    "h-8 w-8 rounded-lg transition-transform",
+                    swatch.bg,
+                    selected
+                      ? "ring-2 ring-ink ring-offset-2 ring-offset-[rgb(var(--surface))]"
+                      : "opacity-80 hover:opacity-100",
+                  )}
+                />
+              );
+            })}
+          </div>
+        </div>
         {state?.error ? (
           <p className="flex items-center gap-2 text-sm text-rose">
             <CircleAlert className="h-4 w-4 shrink-0" />

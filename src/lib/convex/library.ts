@@ -2,12 +2,15 @@ import { api } from "@/root/convex/_generated/api";
 import type { Id } from "@/root/convex/_generated/dataModel";
 import { getConvexClient } from "./client";
 
+import type { FolderColor } from "@/types/interfaces";
+
 export type LibraryFolder = {
   id: Id<"taxonomies">;
   slug: string;
   title: string;
   parentId: Id<"taxonomies"> | null;
   parentSlug: string | null;
+  color?: FolderColor | null;
 };
 
 export type LibrarySet = {

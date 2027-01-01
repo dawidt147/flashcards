@@ -46,8 +46,16 @@ function normalize(value: string) {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
-function toneFor(index: number) {
-  return tones[index % tones.length];
+const toneByKey = {
+  mint: tones[0],
+  cyan: tones[1],
+  violet: tones[2],
+  amber: tones[3],
+  rose: tones[4],
+} as const;
+
+function toneFor(index: number, color?: keyof typeof toneByKey | null) {
+  return (color && toneByKey[color]) || tones[index % tones.length];
 }
 
 export function LibraryScreen({
@@ -305,10 +313,10 @@ export function LibraryScreen({
                 <FilterChip
                   key={folder.slug}
                   active={folder.slug === folderSlug}
-                  tone={toneFor(index)}
+                  tone={toneFor(index, folder.color)}
                   onClick={() => selectFolder(folder.slug)}
                 >
-                  <span className={cn("h-2 w-2 rounded-sm", toneFor(index).dot)} />
+                  <span className={cn("h-2 w-2 rounded-sm", toneFor(index, folder.color).dot)} />
                   {pathLabel}
                   <span className="font-mono text-[11px] text-faint">{count}</span>
                 </FilterChip>
@@ -395,7 +403,7 @@ export function LibraryScreen({
                 const index = group.folder
                   ? folders.findIndex((folder) => folder.slug === group.folder?.slug)
                   : -1;
-                const tone = index >= 0 ? toneFor(index) : null;
+                const tone = index >= 0 ? toneFor(index, group.folder?.color) : null;
                 return (
                   <section key={group.folder?.slug ?? "unfiled"}>
                     <h2 className="mb-3 flex items-center gap-2 font-mono text-[11px] tracking-wider text-faint uppercase">
@@ -551,7 +559,7 @@ function FolderList({
                 style={{ paddingLeft: `${depth * 22 + 16}px` }}
                 className="flex min-h-[60px] min-w-0 flex-1 items-center gap-3 pr-4 text-left hover:bg-raised/40"
               >
-                <span className={cn("h-2.5 w-2.5 shrink-0 rounded-sm", toneFor(index).dot)} />
+                <span className={cn("h-2.5 w-2.5 shrink-0 rounded-sm", toneFor(index, folder.color).dot)} />
                 <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{folder.title}</span>
                 <span className="font-mono text-[11px] text-faint">{t("sets", { count })}</span>
               </button>
@@ -616,7 +624,7 @@ function SetCard({
         "bg-surface",
         compact
           ? "px-4 py-3 lg:bg-transparent"
-          : "overflow-hidden rounded-none border-0 p-4 max-lg:px-4 lg:flex lg:min-h-[168px] lg:flex-col lg:rounded-xl lg:border lg:border-line lg:p-5",
+          : "rounded-none border-0 p-4 max-lg:px-4 lg:flex lg:min-h-[168px] lg:flex-col lg:rounded-xl lg:border lg:border-line lg:p-5",
       )}
     >
       <a href={set.href} className={cn("block min-w-0", !compact && "lg:flex lg:flex-1 lg:flex-col")}>

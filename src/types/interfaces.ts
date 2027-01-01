@@ -91,10 +91,13 @@ export interface Taxonomy {
   description: string;
 }
 
+export type FolderColor = "mint" | "cyan" | "violet" | "amber" | "rose";
+
 export interface Folder {
   id?: string;
   title: string;
   slug: string;
   parentId?: string | null;
   parentSlug?: string | null;
+  color?: FolderColor | null;
 }

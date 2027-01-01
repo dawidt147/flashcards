@@ -100,6 +100,15 @@ export default defineSchema({
     title: v.string(),
     description: v.string(),
     parentId: v.optional(v.id("taxonomies")),
+    color: v.optional(
+      v.union(
+        v.literal("mint"),
+        v.literal("cyan"),
+        v.literal("violet"),
+        v.literal("amber"),
+        v.literal("rose"),
+      ),
+    ),
   })
     .index("byAuthorId", ["authorId"])
     .index("byAuthorIdAndType", ["authorId", "type"])

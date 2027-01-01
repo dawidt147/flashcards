@@ -69,7 +69,6 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
   instructions:
     "Kernel is a bilingual study app. Lessons are notes and flashcard sets organized into folders. Use list_library or search_library to find ids before editing. When polishing a set, call get_set first and keep each card's id so review history stays attached. Read analytics with get_progress, get_due_queue, and get_set_review_stats. This connection cannot delete content or record study grades.",
   consentUrl: process.env.MCP_CONSENT_URL ?? "http://localhost:3000/connect",
-  clientMetadataDocumentHosts: ["chatgpt.com"],
   scopes: {
     "library:read": "See your folders, sets, notes, and profile",
     "library:write": "Create and edit your folders, sets, and notes",

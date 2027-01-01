@@ -15,11 +15,14 @@ export type SubmitFolderCreateState = {
   taxonomyId?: Id<"taxonomies">;
 };
 
+const folderColorSchema = z.enum(["mint", "cyan", "violet", "amber", "rose"]);
+
 const taxonomySchema = z.object({
   title: z.string().trim().min(1, "Name is required"),
   description: z.string().default(""),
   type: z.enum(["folder"]),
   slug: z.string().min(1, "Slug is required"),
+  color: folderColorSchema.optional(),
 });
 
 export async function createFolder(
@@ -35,12 +38,14 @@ export async function createFolder(
   const user = await getUserByEmail(session.user.email as string);
   const title = String(formData.get("title") ?? "");
   const parentSlug = String(formData.get("parentSlug") ?? "").trim();
+  const rawColor = String(formData.get("color") ?? "").trim();
 
   const parsed = taxonomySchema.safeParse({
     title,
     description: formData.get("description") ?? "",
     type: "folder",
     slug: slugify(title),
+    color: rawColor || undefined,
   });
 
   if (!parsed.success) {
@@ -72,6 +77,7 @@ export async function createFolder(
       parsed.data.title,
       parsed.data.description,
       parentId,
+      parsed.data.color,
     );
 
     revalidatePath("/dashboard", "layout");
@@ -108,6 +114,7 @@ export async function getFolders(): Promise<Array<Folder>> {
       slug: folder.slug,
       parentId: folder.parentId ?? null,
       parentSlug: folder.parentId ? (slugById.get(folder.parentId) ?? null) : null,
+      color: folder.color ?? null,
     });
   }
 

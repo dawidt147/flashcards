@@ -19,10 +19,13 @@ import { useThemeColors } from "@/theme";
 
 type Tab = "flashcards" | "notes" | "folders";
 
+type FolderColor = "mint" | "cyan" | "violet" | "amber" | "rose";
+
 type MobileFolder = {
   id: string;
   slug: string;
   title: string;
+  color?: FolderColor | null;
   parentId: string | null;
   parentSlug: string | null;
 };
@@ -81,6 +84,7 @@ export default function LibraryScreen() {
   const [folderModalOpen, setFolderModalOpen] = useState(false);
   const [folderTitle, setFolderTitle] = useState("");
   const [parentSlug, setParentSlug] = useState<string | null>(null);
+  const [folderColor, setFolderColor] = useState<"mint" | "cyan" | "violet" | "amber" | "rose">("violet");
   const [creatingFolder, setCreatingFolder] = useState(false);
 
   const flattenedFolders = useMemo(
@@ -118,6 +122,7 @@ export default function LibraryScreen() {
       await createFolder({
         title: trimmed,
         ...(parentSlug ? { parentSlug } : {}),
+        color: folderColor,
       });
       setFolderModalOpen(false);
       setFolderTitle("");
@@ -390,7 +395,17 @@ export default function LibraryScreen() {
                         { paddingLeft: 16 + depth * 18, opacity: pressed ? 0.75 : 1 },
                       ]}
                     >
-                      <Text style={[styles.itemTitle, { color: colors.ink }]}>{folder.title}</Text>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                        <View
+                          style={{
+                            width: 10,
+                            height: 10,
+                            borderRadius: 3,
+                            backgroundColor: folder.color ? colors[folder.color] : colors.violet,
+                          }}
+                        />
+                        <Text style={[styles.itemTitle, { color: colors.ink }]}>{folder.title}</Text>
+                      </View>
                       <Text style={[styles.meta, { color: colors.faint }]}>
                         {count} {count === 1 ? "set" : "sets"}
                       </Text>
@@ -466,6 +481,28 @@ export default function LibraryScreen() {
                 { backgroundColor: colors.bg, borderColor: colors.line, color: colors.ink },
               ]}
             />
+
+            <Text style={[styles.modalLabel, { color: colors.muted, marginTop: 14 }]}>Color</Text>
+            <View style={{ flexDirection: "row", gap: 10, marginTop: 8 }}>
+              {(["mint", "cyan", "violet", "amber", "rose"] as const).map((swatch) => {
+                const selected = folderColor === swatch;
+                return (
+                  <Pressable
+                    key={swatch}
+                    onPress={() => setFolderColor(swatch)}
+                    accessibilityLabel={`Color ${swatch}`}
+                    style={{
+                      width: 32,
+                      height: 32,
+                      borderRadius: 8,
+                      backgroundColor: colors[swatch],
+                      borderWidth: selected ? 2.5 : 0,
+                      borderColor: colors.ink,
+                    }}
+                  />
+                );
+              })}
+            </View>
 
             {flattenedFolders.length > 0 ? (
               <>

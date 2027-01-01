@@ -59,10 +59,18 @@ export function DesktopSidebar({
   const progressActive = pathname.startsWith("/dashboard/progress");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const folderTree = buildFolderTree(folders);
+  const colorClassByKey: Record<string, string> = {
+    mint: "bg-mint",
+    cyan: "bg-cyan",
+    violet: "bg-violet",
+    amber: "bg-amber",
+    rose: "bg-rose",
+  };
   const colorBySlug = new Map(
     folders.map((folder, index) => [
       folder.slug,
-      folderColors[index % folderColors.length],
+      (folder.color && colorClassByKey[folder.color]) ||
+        folderColors[index % folderColors.length],
     ]),
   );
 
