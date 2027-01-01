@@ -224,7 +224,7 @@ export function CommandPaletteModal({
               }
             }}
             placeholder="Search sets, cards, notes, actions…"
-            className="flex-1 bg-transparent text-[15px] text-ink placeholder:text-faint focus:outline-none"
+            className="w-auto flex-1 border-0 bg-transparent p-0 text-[15px] text-ink shadow-none outline-none ring-0 placeholder:text-faint focus:border-0 focus:ring-0 focus:outline-none focus-visible:outline-none"
           />
           <kbd className="rounded border border-line bg-bg px-1.5 py-0.5 font-mono text-[11px] text-ink">
             esc

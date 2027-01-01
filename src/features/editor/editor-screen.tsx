@@ -547,7 +547,7 @@ export function EditorScreen(props: EditorScreenProps) {
                 <label htmlFor="set-tag-input" className="text-sm font-medium text-ink">
                   Tags
                 </label>
-                <div className="mt-1.5 flex min-h-[44px] flex-wrap items-center gap-1.5 rounded-lg border border-line bg-bg px-2.5 py-2 focus-within:border-cyan/60">
+                <div className="mt-1.5 flex min-h-[44px] flex-wrap items-center gap-1.5 rounded-lg border border-line bg-bg px-2.5 py-2 transition focus-within:border-cyan focus-within:ring-2 focus-within:ring-cyan/30">
                   {draft.tags.map((tag) => (
                     <span
                       key={tag}
@@ -579,7 +579,7 @@ export function EditorScreen(props: EditorScreenProps) {
                     }}
                     onBlur={addTagFromInput}
                     placeholder="Add tag + Enter"
-                    className="min-w-[120px] flex-1 bg-transparent px-1 text-sm text-ink placeholder:text-faint focus:outline-none"
+                    className="w-auto min-w-[120px] flex-1 border-0 bg-transparent p-0 px-1 text-sm text-ink shadow-none outline-none ring-0 placeholder:text-faint focus:border-0 focus:ring-0 focus:outline-none focus-visible:outline-none"
                   />
                 </div>
               </div>

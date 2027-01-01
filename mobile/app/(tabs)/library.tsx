@@ -21,6 +21,14 @@ type Tab = "flashcards" | "notes" | "folders";
 
 type FolderColor = "mint" | "cyan" | "violet" | "amber" | "rose";
 
+const FOLDER_COLOR_ORDER: FolderColor[] = ["mint", "cyan", "violet", "amber", "rose"];
+
+function folderColorKey(folder: MobileFolder, rawFolders: MobileFolder[]): FolderColor {
+  if (folder.color) return folder.color;
+  const idx = rawFolders.findIndex((item) => item.slug === folder.slug);
+  return FOLDER_COLOR_ORDER[(idx >= 0 ? idx : 0) % FOLDER_COLOR_ORDER.length];
+}
+
 type MobileFolder = {
   id: string;
   slug: string;
@@ -226,6 +234,7 @@ export default function LibraryScreen() {
                 </Pressable>
                 {flattenedFolders.map(({ folder, pathLabel }) => {
                   const active = selectedFolder === folder.slug;
+                  const dotColor = colors[folderColorKey(folder, library.folders)];
                   return (
                     <Pressable
                       key={folder.slug}
@@ -233,11 +242,22 @@ export default function LibraryScreen() {
                       style={[
                         styles.chip,
                         {
-                          borderColor: active ? colors.cyan : colors.line,
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 6,
+                          borderColor: active ? dotColor : colors.line,
                           backgroundColor: active ? colors.raised : colors.surface,
                         },
                       ]}
                     >
+                      <View
+                        style={{
+                          width: 8,
+                          height: 8,
+                          borderRadius: 2,
+                          backgroundColor: dotColor,
+                        }}
+                      />
                       <Text style={[styles.chipText, { color: active ? colors.ink : colors.muted }]}>
                         {pathLabel}
                       </Text>
@@ -401,7 +421,7 @@ export default function LibraryScreen() {
                             width: 10,
                             height: 10,
                             borderRadius: 3,
-                            backgroundColor: folder.color ? colors[folder.color] : colors.violet,
+                            backgroundColor: colors[folderColorKey(folder, library.folders)],
                           }}
                         />
                         <Text style={[styles.itemTitle, { color: colors.ink }]}>{folder.title}</Text>

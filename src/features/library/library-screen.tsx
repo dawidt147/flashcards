@@ -305,18 +305,20 @@ export function LibraryScreen({
             <FilterChip active={!folderSlug} onClick={() => selectFolder(null)}>
               {t("all")}
             </FilterChip>
-            {flatFolders.map((item, index) => {
+            {flatFolders.map((item) => {
               const { folder, pathLabel } = item;
+              const rawIndex = folders.findIndex((entry) => entry.slug === folder.slug);
+              const tone = toneFor(rawIndex >= 0 ? rawIndex : 0, folder.color);
               const slugs = descendantSlugs(folders, folder.slug);
               const count = sets.filter((set) => [...slugs].some((slug) => isLinked(set, slug))).length;
               return (
                 <FilterChip
                   key={folder.slug}
                   active={folder.slug === folderSlug}
-                  tone={toneFor(index, folder.color)}
+                  tone={tone}
                   onClick={() => selectFolder(folder.slug)}
                 >
-                  <span className={cn("h-2 w-2 rounded-sm", toneFor(index, folder.color).dot)} />
+                  <span className={cn("h-2 w-2 rounded-sm", tone.dot)} />
                   {pathLabel}
                   <span className="font-mono text-[11px] text-faint">{count}</span>
                 </FilterChip>
@@ -547,8 +549,9 @@ function FolderList({
         </Button>
       </div>
       <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
-        {flatFolders.map((item, index) => {
+        {flatFolders.map((item) => {
           const { folder, depth } = item;
+          const rawIndex = folders.findIndex((entry) => entry.slug === folder.slug);
           const slugs = descendantSlugs(folders, folder.slug);
           const count = sets.filter((set) => [...slugs].some((slug) => isLinked(set, slug))).length;
           return (
@@ -559,7 +562,12 @@ function FolderList({
                 style={{ paddingLeft: `${depth * 22 + 16}px` }}
                 className="flex min-h-[60px] min-w-0 flex-1 items-center gap-3 pr-4 text-left hover:bg-raised/40"
               >
-                <span className={cn("h-2.5 w-2.5 shrink-0 rounded-sm", toneFor(index, folder.color).dot)} />
+                <span
+                  className={cn(
+                    "h-2.5 w-2.5 shrink-0 rounded-sm",
+                    toneFor(rawIndex >= 0 ? rawIndex : 0, folder.color).dot,
+                  )}
+                />
                 <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{folder.title}</span>
                 <span className="font-mono text-[11px] text-faint">{t("sets", { count })}</span>
               </button>
