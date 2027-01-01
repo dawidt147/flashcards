@@ -25,6 +25,7 @@ import {
   Volume2,
 } from "lucide-react-native";
 import { api } from "@convex/_generated/api";
+import { HighlightedCode } from "@/code-highlight";
 import { speakText } from "@/speech";
 import { useThemeColors } from "@/theme";
 
@@ -43,10 +44,46 @@ function looksLikeCodeBlock(block: string): boolean {
   );
 }
 
+function parseFormattedChunks(text: string): Array<{ kind: "text" | "code"; value: string; language?: string }> {
+  const result: Array<{ kind: "text" | "code"; value: string; language?: string }> = [];
+  const fenceRegex = /```([a-z0-9_-]*)\n?([\s\S]*?)```/gi;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = fenceRegex.exec(text)) !== null) {
+    const before = text.slice(lastIndex, match.index).trim();
+    if (before) {
+      for (const part of before.split(/\n{2,}/)) {
+        result.push({
+          kind: looksLikeCodeBlock(part) ? "code" : "text",
+          value: part,
+        });
+      }
+    }
+    result.push({
+      kind: "code",
+      language: match[1] || undefined,
+      value: match[2].replace(/\n$/, ""),
+    });
+    lastIndex = fenceRegex.lastIndex;
+  }
+
+  const tail = text.slice(lastIndex).trim();
+  if (tail) {
+    for (const part of tail.split(/\n{2,}/)) {
+      result.push({
+        kind: looksLikeCodeBlock(part) ? "code" : "text",
+        value: part,
+      });
+    }
+  }
+
+  return result;
+}
+
 function FormattedNoteText({
   text,
   textColor,
-  bgColor,
   borderColor,
   isSecondary = false,
 }: {
@@ -63,27 +100,36 @@ function FormattedNoteText({
       </Text>
     );
   }
-  const chunks = text.split(/\n{2,}/);
+  const chunks = parseFormattedChunks(text);
   return (
     <View style={{ gap: 10 }}>
       {chunks.map((chunk, idx) =>
-        looksLikeCodeBlock(chunk) ? (
-          <ScrollView
+        chunk.kind === "code" ? (
+          <View
             key={idx}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={[styles.codeBox, { backgroundColor: bgColor, borderColor }]}
+            style={[styles.codeCard, { backgroundColor: "#011627", borderColor }]}
           >
-            <Text style={[styles.codeText, { color: textColor }]}>
-              {chunk.replace(/^```[a-z]*\n?/i, "").replace(/\n?```$/, "")}
-            </Text>
-          </ScrollView>
+            {chunk.language ? (
+              <View style={[styles.codeCardHeader, { borderBottomColor: borderColor }]}>
+                <Text style={[styles.codeLangLabel, { color: "#7fdbca" }]}>
+                  {chunk.language.toUpperCase()}
+                </Text>
+              </View>
+            ) : null}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.codeScrollContent}
+            >
+              <HighlightedCode code={chunk.value} language={chunk.language} />
+            </ScrollView>
+          </View>
         ) : (
           <Text
             key={idx}
             style={[isSecondary ? styles.secondaryText : styles.primaryText, { color: textColor }]}
           >
-            {chunk}
+            {chunk.value}
           </Text>
         ),
       )}
@@ -259,7 +305,7 @@ export default function NoteReaderScreen() {
                   key={paragraph.id}
                   style={[
                     styles.codeCard,
-                    { backgroundColor: "#0b1020", borderColor: colors.line },
+                    { backgroundColor: "#011627", borderColor: colors.line },
                   ]}
                 >
                   <View style={[styles.codeCardHeader, { borderBottomColor: colors.line }]}>
@@ -271,9 +317,7 @@ export default function NoteReaderScreen() {
                     showsHorizontalScrollIndicator={false}
                     contentContainerStyle={styles.codeScrollContent}
                   >
-                    <Text style={[styles.codeText, { color: "#e5edf8" }]}>
-                      {paragraph.primary.replace(/^```[a-z]*\n?/i, "").replace(/\n?```$/, "")}
-                    </Text>
+                    <HighlightedCode code={paragraph.primary} language={paragraph.language} />
                   </ScrollView>
                 </View>
               );
