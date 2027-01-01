@@ -18,6 +18,10 @@ export default defineSchema({
     visibility: v.union(v.literal("public"), v.literal("private")),
     title: v.string(),
     description: v.string(),
+    tags: v.optional(v.array(v.string())),
+    coverPreset: v.optional(v.string()),
+    coverImageUrl: v.optional(v.string()),
+    coverStorageId: v.optional(v.id("_storage")),
   })
     .index("bySlug", ["slug"])
     .index("byAuthorId", ["authorId"])

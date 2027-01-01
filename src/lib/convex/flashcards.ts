@@ -33,6 +33,10 @@ export type LanguageCardData = {
   termLanguage: "english" | "polish";
   definitionLanguage: "english" | "polish";
   order?: number;
+  imageUrl?: string;
+  imageStorageId?: Id<"_storage">;
+  imageAlt?: string;
+  imageCredit?: string;
 };
 
 export async function createFlashcard(
@@ -80,6 +84,10 @@ export async function createFlashcards(
       termLanguage: flashcard.termLanguage,
       definitionLanguage: flashcard.definitionLanguage,
       order: flashcard.order,
+      ...(flashcard.imageUrl ? { imageUrl: flashcard.imageUrl } : {}),
+      ...(flashcard.imageStorageId ? { imageStorageId: flashcard.imageStorageId } : {}),
+      ...(flashcard.imageAlt ? { imageAlt: flashcard.imageAlt } : {}),
+      ...(flashcard.imageCredit ? { imageCredit: flashcard.imageCredit } : {}),
     });
   }
 

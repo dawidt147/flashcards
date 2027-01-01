@@ -62,13 +62,27 @@ export default async function EditSetPage({ params }: EditSetPageProps) {
         termLanguage={languageOr(first?.termLanguage, "polish")}
         definitionLanguage={languageOr(first?.definitionLanguage, "english")}
         folderSlug={folder?.slug ?? null}
-        folders={folders.map((item) => ({ slug: item.slug, title: item.title }))}
+        tags={course.tags ?? []}
+        coverPreset={course.coverPreset ?? "grid"}
+        coverImageUrl={course.coverImageUrl}
+        coverStorageId={course.coverStorageId}
+        folders={folders.map((item) => ({
+          slug: item.slug,
+          title: item.title,
+          parentSlug: item.parentId
+            ? (folders.find((f) => f._id === item.parentId)?.slug ?? null)
+            : null,
+        }))}
         cards={cards.map((card) => ({
           id: card.id,
           term: card.term,
           definition: card.definition,
           termExample: card.termExample,
           definitionExample: card.definitionExample,
+          imageUrl: card.imageUrl,
+          imageStorageId: card.imageStorageId,
+          imageAlt: card.imageAlt,
+          imageCredit: card.imageCredit,
         }))}
       />
     </Suspense>

@@ -4,6 +4,13 @@ import { getConvexClient } from "./client";
 import { createFlashcards, removeFlashcardsFromCourse } from "./flashcards";
 import { Flashcard } from "@/types/interfaces";
 
+export type CourseMetaOptions = {
+  tags?: string[];
+  coverPreset?: string;
+  coverImageUrl?: string;
+  coverStorageId?: Id<"_storage">;
+};
+
 export async function createCourse(
   authorId: Id<"users">,
   type: "flashcards" | "tests",
@@ -12,6 +19,7 @@ export async function createCourse(
   title: string,
   description: string,
   courseData: Array<Flashcard>,
+  meta?: CourseMetaOptions,
 ): Promise<Id<"courses">> {
   const client = getConvexClient();
   const slug = await getUniqueSlug(generatedSlug, authorId);
@@ -22,6 +30,10 @@ export async function createCourse(
     visibility,
     title,
     description,
+    ...(meta?.tags ? { tags: meta.tags } : {}),
+    ...(meta?.coverPreset ? { coverPreset: meta.coverPreset } : {}),
+    ...(meta?.coverImageUrl ? { coverImageUrl: meta.coverImageUrl } : {}),
+    ...(meta?.coverStorageId ? { coverStorageId: meta.coverStorageId } : {}),
   });
 
   if (id) {
@@ -41,6 +53,7 @@ export async function updateCourse(
   title: string,
   description: string,
   courseData: Array<Flashcard>,
+  meta?: CourseMetaOptions,
 ): Promise<Id<"courses">> {
   const client = getConvexClient();
   const current = await getCourseById(courseId);
@@ -57,6 +70,10 @@ export async function updateCourse(
     title,
     description,
     courseId,
+    ...(meta?.tags ? { tags: meta.tags } : {}),
+    ...(meta?.coverPreset ? { coverPreset: meta.coverPreset } : {}),
+    ...(meta?.coverImageUrl ? { coverImageUrl: meta.coverImageUrl } : {}),
+    ...(meta?.coverStorageId ? { coverStorageId: meta.coverStorageId } : {}),
   });
   await removeFlashcardsFromCourse(courseId);
 

@@ -20,6 +20,7 @@ import type * as fsrs from "../fsrs.js";
 import type * as http from "../http.js";
 import type * as library from "../library.js";
 import type * as mcp from "../mcp.js";
+import type * as media from "../media.js";
 import type * as mobile from "../mobile.js";
 import type * as mobileAuth from "../mobileAuth.js";
 import type * as mobileAuthNode from "../mobileAuthNode.js";
@@ -55,6 +56,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   library: typeof library;
   mcp: typeof mcp;
+  media: typeof media;
   mobile: typeof mobile;
   mobileAuth: typeof mobileAuth;
   mobileAuthNode: typeof mobileAuthNode;

@@ -24,6 +24,10 @@ export const createCourse = mutation({
     visibility: v.union(v.literal("public"), v.literal("private")),
     title: v.string(),
     description: v.string(),
+    tags: v.optional(v.array(v.string())),
+    coverPreset: v.optional(v.string()),
+    coverImageUrl: v.optional(v.string()),
+    coverStorageId: v.optional(v.id("_storage")),
   },
   handler: async (ctx, args) => {
     await requireServerOrUser(ctx, args.authorId);
@@ -39,6 +43,10 @@ export const createCourse = mutation({
       visibility: args.visibility,
       title: args.title,
       description: args.description,
+      ...(args.tags ? { tags: args.tags } : {}),
+      ...(args.coverPreset ? { coverPreset: args.coverPreset } : {}),
+      ...(args.coverImageUrl ? { coverImageUrl: args.coverImageUrl } : {}),
+      ...(args.coverStorageId ? { coverStorageId: args.coverStorageId } : {}),
     });
   },
 });
@@ -52,6 +60,10 @@ export const updateCourse = mutation({
     visibility: v.union(v.literal("public"), v.literal("private")),
     title: v.string(),
     description: v.string(),
+    tags: v.optional(v.array(v.string())),
+    coverPreset: v.optional(v.string()),
+    coverImageUrl: v.optional(v.string()),
+    coverStorageId: v.optional(v.id("_storage")),
   },
   handler: async (ctx, args) => {
     const course = await requireCourseAccess(ctx, args.courseId, { write: true });
@@ -67,6 +79,10 @@ export const updateCourse = mutation({
       visibility: args.visibility,
       title: args.title,
       description: args.description,
+      tags: args.tags ?? [],
+      coverPreset: args.coverPreset,
+      coverImageUrl: args.coverImageUrl,
+      coverStorageId: args.coverStorageId,
     });
   },
 });

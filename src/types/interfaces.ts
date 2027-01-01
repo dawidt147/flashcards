@@ -52,6 +52,10 @@ export interface Flashcard {
   termLanguage?: Language;
   definitionLanguage?: Language;
   order?: number;
+  imageUrl?: string;
+  imageStorageId?: Id<"_storage">;
+  imageAlt?: string;
+  imageCredit?: string;
 }
 
 export interface FlashcardsFormProps {

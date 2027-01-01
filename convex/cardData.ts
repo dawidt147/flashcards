@@ -12,4 +12,8 @@ export const languageCardData = v.object({
   termLanguage: languageName,
   definitionLanguage: languageName,
   order: v.optional(v.number()),
+  imageUrl: v.optional(v.string()),
+  imageStorageId: v.optional(v.id("_storage")),
+  imageAlt: v.optional(v.string()),
+  imageCredit: v.optional(v.string()),
 });

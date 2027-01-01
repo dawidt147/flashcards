@@ -14,6 +14,7 @@ import {
 } from "@/lib/convex/taxonomyRelationships";
 import { getTaxonomiesByAuthorId } from "@/lib/convex/taxonomies";
 import { getUserByEmail } from "@/lib/convex/users";
+import { sanitizeRichText, stripRichText } from "@/lib/richtext/sanitize";
 import { slugify } from "@/lib/utils/string";
 
 export type EditorSaveError = "title" | "card" | "unauthorized" | "forbidden" | "save";
@@ -30,11 +31,19 @@ type EditorSaveInput = {
   termLanguage: Language;
   definitionLanguage: Language;
   folderSlug: string | null;
+  tags?: string[];
+  coverPreset?: string;
+  coverImageUrl?: string;
+  coverStorageId?: string;
   cards: Array<{
     term: string;
     definition: string;
     termExample?: string;
     definitionExample?: string;
+    imageUrl?: string;
+    imageStorageId?: string;
+    imageAlt?: string;
+    imageCredit?: string;
   }>;
 };
 
@@ -106,16 +115,22 @@ export async function saveFlashcardSet(input: EditorSaveInput): Promise<EditorSa
   const cards: Flashcard[] = [];
 
   for (const [index, card] of input.cards.entries()) {
-    const term = card.term.trim();
-    const definition = card.definition.trim();
+    const term = sanitizeRichText(card.term);
+    const definition = sanitizeRichText(card.definition);
+    const termPlain = stripRichText(term);
+    const defPlain = stripRichText(definition);
     const termExample = card.termExample?.trim() || undefined;
     const definitionExample = card.definitionExample?.trim() || undefined;
+    const imageUrl = card.imageUrl?.trim() || undefined;
+    const imageStorageId = card.imageStorageId?.trim() || undefined;
+    const imageAlt = card.imageAlt?.trim() || undefined;
+    const imageCredit = card.imageCredit?.trim() || undefined;
 
-    if (!term && !definition && !termExample && !definitionExample) {
+    if (!termPlain && !defPlain && !termExample && !definitionExample && !imageUrl) {
       continue;
     }
 
-    if (!term || !definition) {
+    if (!termPlain || !defPlain) {
       return { ok: false, error: "card", card: index + 1 };
     }
 
@@ -126,13 +141,32 @@ export async function saveFlashcardSet(input: EditorSaveInput): Promise<EditorSa
       definition,
       ...(termExample ? { termExample } : {}),
       ...(definitionExample ? { definitionExample } : {}),
+      ...(imageUrl ? { imageUrl } : {}),
+      ...(imageStorageId ? { imageStorageId: imageStorageId as Id<"_storage"> } : {}),
+      ...(imageAlt ? { imageAlt } : {}),
+      ...(imageCredit ? { imageCredit } : {}),
       termLanguage: termLanguage.data,
       definitionLanguage: definitionLanguage.data,
       order: cards.length,
     });
   }
 
-  const description = input.description.trim();
+  const description = sanitizeRichText(input.description);
+  const tags = Array.from(
+    new Set(
+      (input.tags ?? [])
+        .map((tag) => tag.trim().replace(/^#/, "").replace(/\s+/g, "-").slice(0, 32))
+        .filter(Boolean),
+    ),
+  ).slice(0, 12);
+  const courseMeta = {
+    tags,
+    coverPreset: input.coverPreset?.trim() || undefined,
+    coverImageUrl: input.coverImageUrl?.trim() || undefined,
+    coverStorageId: input.coverStorageId?.trim()
+      ? (input.coverStorageId.trim() as Id<"_storage">)
+      : undefined,
+  };
 
   if (input.folderSlug) {
     const folders = await getTaxonomiesByAuthorId(user._id, "folder");
@@ -167,6 +201,7 @@ export async function saveFlashcardSet(input: EditorSaveInput): Promise<EditorSa
         title,
         description,
         cards,
+        courseMeta,
       );
     } else {
       courseId = await createCourse(
@@ -177,6 +212,7 @@ export async function saveFlashcardSet(input: EditorSaveInput): Promise<EditorSa
         title,
         description,
         cards,
+        courseMeta,
       );
     }
 

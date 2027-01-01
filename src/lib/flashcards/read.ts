@@ -6,6 +6,10 @@ export type StoredCard = {
   definitionExample?: string;
   termLanguage?: string;
   definitionLanguage?: string;
+  imageUrl?: string;
+  imageStorageId?: string;
+  imageAlt?: string;
+  imageCredit?: string;
 };
 
 type CardDoc = {
@@ -42,6 +46,10 @@ export function readStoredCards(docs: CardDoc[]): StoredCard[] {
       definitionExample: text(doc.data, "definitionExample") || undefined,
       termLanguage: text(doc.data, "termLanguage") || undefined,
       definitionLanguage: text(doc.data, "definitionLanguage") || undefined,
+      imageUrl: text(doc.data, "imageUrl") || undefined,
+      imageStorageId: text(doc.data, "imageStorageId") || undefined,
+      imageAlt: text(doc.data, "imageAlt") || undefined,
+      imageCredit: text(doc.data, "imageCredit") || undefined,
       order: orderOf(doc.data, index),
       created: doc._creationTime,
     }))
@@ -55,6 +63,10 @@ export function readStoredCards(docs: CardDoc[]): StoredCard[] {
         definitionExample,
         termLanguage,
         definitionLanguage,
+        imageUrl,
+        imageStorageId,
+        imageAlt,
+        imageCredit,
       }) => ({
         id,
         term,
@@ -63,6 +75,10 @@ export function readStoredCards(docs: CardDoc[]): StoredCard[] {
         definitionExample,
         termLanguage,
         definitionLanguage,
+        imageUrl,
+        imageStorageId,
+        imageAlt,
+        imageCredit,
       }),
     );
 }

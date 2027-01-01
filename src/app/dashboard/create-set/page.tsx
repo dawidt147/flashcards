@@ -33,7 +33,13 @@ export default async function CreateNewSetPage() {
         termLanguage={languageOr(learning?.value, "polish")}
         definitionLanguage={languageOr(native?.value, "english")}
         folderSlug={null}
-        folders={folders.map((folder) => ({ slug: folder.slug, title: folder.title }))}
+        folders={folders.map((folder) => ({
+          slug: folder.slug,
+          title: folder.title,
+          parentSlug: folder.parentId
+            ? (folders.find((f) => f._id === folder.parentId)?.slug ?? null)
+            : null,
+        }))}
         cards={[
           { id: "draft-1", term: "", definition: "" },
           { id: "draft-2", term: "", definition: "" },
