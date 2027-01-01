@@ -66,6 +66,24 @@ export default defineSchema({
     .index("byUserId", ["userId"])
     .index("byUserIdAndSessionId", ["userId", "sessionId"]),
 
+  cardStates: defineTable({
+    userId: v.id("users"),
+    courseId: v.id("courses"),
+    cardId: v.string(),
+    dueAt: v.number(),
+    stability: v.number(),
+    difficulty: v.number(),
+    scheduledDays: v.number(),
+    learningSteps: v.number(),
+    reps: v.number(),
+    lapses: v.number(),
+    state: v.number(),
+    lastReviewAt: v.optional(v.number()),
+  })
+    .index("byUserIdAndDueAt", ["userId", "dueAt"])
+    .index("byUserIdAndCardId", ["userId", "cardId"])
+    .index("byUserIdAndCourseId", ["userId", "courseId"]),
+
   options: defineTable({
     name: v.string(),
     value: v.string(),

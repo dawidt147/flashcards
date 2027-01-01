@@ -2,6 +2,7 @@ import { mutation, query } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
+import { requireServerOrUser } from "./authHelpers";
 
 const languageName = v.union(v.literal("english"), v.literal("polish"));
 
@@ -34,6 +35,7 @@ async function freeSlug(ctx: MutationCtx, authorId: Id<"users">, base: string) {
 export const listNotesByAuthor = query({
   args: { authorId: v.id("users") },
   handler: async (ctx, args) => {
+    await requireServerOrUser(ctx, args.authorId);
     const notes = await ctx.db
       .query("notes")
       .withIndex("byAuthorId", (q) => q.eq("authorId", args.authorId))
@@ -69,6 +71,7 @@ export const getNoteByAuthorAndSlug = query({
     slug: v.string(),
   },
   handler: async (ctx, args) => {
+    await requireServerOrUser(ctx, args.authorId);
     const note = await ctx.db
       .query("notes")
       .withIndex("byAuthorIdAndSlug", (q) =>
@@ -115,6 +118,7 @@ export const createNote = mutation({
     paragraphs: v.array(paragraph),
   },
   handler: async (ctx, args) => {
+    await requireServerOrUser(ctx, args.authorId);
     if (!args.title.trim() || args.primaryLanguage === args.secondaryLanguage) {
       return null;
     }
@@ -154,6 +158,7 @@ export const saveNote = mutation({
     paragraphs: v.array(paragraph),
   },
   handler: async (ctx, args) => {
+    await requireServerOrUser(ctx, args.authorId);
     const note = await ctx.db.get(args.noteId);
 
     if (!note || note.authorId !== args.authorId || !args.title.trim() || args.primaryLanguage === args.secondaryLanguage) {
@@ -197,6 +202,7 @@ export const setNoteRead = mutation({
     read: v.boolean(),
   },
   handler: async (ctx, args) => {
+    await requireServerOrUser(ctx, args.authorId);
     const note = await ctx.db.get(args.noteId);
 
     if (!note || note.authorId !== args.authorId) {
@@ -217,6 +223,7 @@ export const deleteNote = mutation({
     noteId: v.id("notes"),
   },
   handler: async (ctx, args) => {
+    await requireServerOrUser(ctx, args.authorId);
     const note = await ctx.db.get("notes", args.noteId);
 
     if (!note || note.authorId !== args.authorId) {

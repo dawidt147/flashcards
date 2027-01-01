@@ -81,8 +81,8 @@ export function sortCards<T extends { order?: number | null; id: string }>(cards
   });
 }
 
-export function utcDayKey(ms: number) {
-  const d = new Date(ms);
+export function utcDayKey(ms: number, tzOffsetMinutes = 0) {
+  const d = new Date(ms - tzOffsetMinutes * MINUTE);
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
 }
 
@@ -98,6 +98,7 @@ export function computeProgress(
   }>,
   courseTitleById: Map<string, string>,
   now: number,
+  tzOffsetMinutes = 0,
 ) {
   const ordered = [...reviews].sort((a, b) => a._creationTime - b._creationTime);
 
@@ -124,7 +125,7 @@ export function computeProgress(
     const isPass = review.grade === "good" || review.grade === "easy";
     if (isPass) passedCount += 1;
 
-    const dayKey = utcDayKey(review._creationTime);
+    const dayKey = utcDayKey(review._creationTime, tzOffsetMinutes);
     dayCounts.set(dayKey, (dayCounts.get(dayKey) ?? 0) + 1);
 
     const previous = cardState.get(review.cardId);
@@ -167,23 +168,23 @@ export function computeProgress(
   }
 
   let streakDays = 0;
-  const todayKey = utcDayKey(now);
-  const yesterdayKey = utcDayKey(now - DAY);
+  const todayKey = utcDayKey(now, tzOffsetMinutes);
+  const yesterdayKey = utcDayKey(now - DAY, tzOffsetMinutes);
   let cursorMs = dayCounts.has(todayKey)
     ? now
     : dayCounts.has(yesterdayKey)
       ? now - DAY
       : 0;
 
-  while (cursorMs > 0 && dayCounts.has(utcDayKey(cursorMs))) {
+  while (cursorMs > 0 && dayCounts.has(utcDayKey(cursorMs, tzOffsetMinutes))) {
     streakDays += 1;
     cursorMs -= DAY;
   }
 
   const last7Days = Array.from({ length: 7 }, (_, idx) => {
     const dayMs = now - (6 - idx) * DAY;
-    const key = utcDayKey(dayMs);
-    const label = DAY_LABELS[new Date(dayMs).getUTCDay()];
+    const key = utcDayKey(dayMs, tzOffsetMinutes);
+    const label = DAY_LABELS[new Date(dayMs - tzOffsetMinutes * MINUTE).getUTCDay()];
     return {
       key,
       label,

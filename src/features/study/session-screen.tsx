@@ -1,10 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Undo2, Volume2, X } from "lucide-react";
-import { saveStudySession } from "@/lib/actions/reviews";
+import { saveCardReview } from "@/lib/actions/reviews";
 import { speak } from "@/lib/actions/speach";
+import {
+  formatInterval,
+  nextFsrsPreviewState,
+  previewFsrsIntervals,
+  type FsrsCardState,
+} from "@/lib/fsrs";
 import { ThemeToggle } from "@/components/shell/theme";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -20,6 +26,7 @@ export type StudyCard = {
   definitionExample?: string;
   termLanguage?: Language;
   definitionLanguage?: Language;
+  fsrsState?: FsrsCardState | null;
 };
 
 type GradeKey = "again" | "hard" | "good" | "easy";
@@ -27,6 +34,7 @@ type GradeKey = "again" | "hard" | "good" | "easy";
 type Grade = {
   cardId: string;
   grade: GradeKey;
+  requeued?: boolean;
 };
 
 type SessionScreenProps = {
@@ -37,6 +45,9 @@ type SessionScreenProps = {
   exitHref: string;
   dashboardHref: string;
 };
+
+const MAX_REQUEUES_PER_CARD = 3;
+const REQUEUE_OFFSET = 3;
 
 const gradeOrder: GradeKey[] = ["again", "hard", "good", "easy"];
 
@@ -71,17 +82,28 @@ export function SessionScreen({
 }: SessionScreenProps) {
   const t = useTranslations("SessionPage");
   const languages = useTranslations("Common");
-  const [queue, setQueue] = useState(cards);
+  const [queue, setQueue] = useState<StudyCard[]>(cards);
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
+  const [revealedAt, setRevealedAt] = useState(0);
   const [grades, setGrades] = useState<Grade[]>([]);
   const [phase, setPhase] = useState<"session" | "results">(cards.length ? "session" : "results");
   const [promptSide, setPromptSide] = useState<"term" | "definition">("term");
-  const startedAt = useRef(Date.now());
-  const sessionId = useRef(crypto.randomUUID());
-  const savedSession = useRef<string | null>(null);
+  const startedAt = useRef(0);
+  const sessionId = useRef("");
+  const requeueCounts = useRef<Map<string, number>>(new Map());
   const [elapsedMs, setElapsedMs] = useState(0);
-  const [saveState, setSaveState] = useState<"idle" | "saved" | "error">("idle");
+  const [pendingSaves, setPendingSaves] = useState(0);
+  const [hadSaveError, setHadSaveError] = useState(false);
+
+  useEffect(() => {
+    if (!startedAt.current) {
+      startedAt.current = Date.now();
+    }
+    if (!sessionId.current) {
+      sessionId.current = crypto.randomUUID();
+    }
+  }, []);
 
   const card = queue[index];
   const answerSide = promptSide === "term" ? "definition" : "term";
@@ -103,19 +125,115 @@ export function SessionScreen({
       : card.definitionLanguage
     : undefined;
 
+  const intervals = useMemo(() => {
+    if (!card || !revealed || !revealedAt) {
+      return null;
+    }
+    return previewFsrsIntervals(card.fsrsState ?? null, revealedAt);
+  }, [card, revealed, revealedAt]);
+
   useEffect(() => {
     if (phase !== "session") {
       return;
     }
 
-    const tick = () => setElapsedMs(Date.now() - startedAt.current);
+    const tick = () => {
+      if (startedAt.current) {
+        setElapsedMs(Date.now() - startedAt.current);
+      }
+    };
     tick();
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
   }, [phase]);
 
+  function revealCard() {
+    setRevealedAt(Date.now());
+    setRevealed(true);
+  }
+
+  function speakSide(text: string, language: Language | undefined) {
+    if (!text) {
+      return;
+    }
+
+    try {
+      speak(text, language ?? "english");
+    } catch {
+      // Speech is optional. A browser without it should still grade the card.
+    }
+  }
+
+  function record(grade: GradeKey) {
+    if (!card || !revealed) {
+      return;
+    }
+
+    const now = Date.now();
+    const owner = card.courseId ?? courseId;
+    const activeSessionId = sessionId.current || crypto.randomUUID();
+    sessionId.current = activeSessionId;
+    const currentElapsed = startedAt.current ? now - startedAt.current : 0;
+
+    // Save incrementally per card so closing the tab mid-session never loses progress
+    setPendingSaves((count) => count + 1);
+    void saveCardReview({
+      courseId: owner,
+      cardId: card.id,
+      term: card.term,
+      grade,
+      sessionId: activeSessionId,
+      elapsedMs: currentElapsed,
+    }).then(
+      (result) => {
+        setPendingSaves((count) => Math.max(0, count - 1));
+        if (!result.ok) {
+          setHadSaveError(true);
+        }
+      },
+      () => {
+        setPendingSaves((count) => Math.max(0, count - 1));
+        setHadSaveError(true);
+      },
+    );
+
+    const predictedState = nextFsrsPreviewState(card.fsrsState ?? null, grade, now);
+    let nextQueue = queue;
+    let requeued = false;
+
+    // Re-queue "Again" cards within the current Lesson so the user actively recalls them
+    if (grade === "again") {
+      const seenRequeues = requeueCounts.current.get(card.id) ?? 0;
+      if (seenRequeues < MAX_REQUEUES_PER_CARD) {
+        requeueCounts.current.set(card.id, seenRequeues + 1);
+        const insertAt = Math.min(index + 1 + REQUEUE_OFFSET, queue.length);
+        nextQueue = [
+          ...queue.slice(0, insertAt),
+          { ...card, fsrsState: predictedState },
+          ...queue.slice(insertAt),
+        ];
+        setQueue(nextQueue);
+        requeued = true;
+      }
+    }
+
+    const nextGrades = [...grades, { cardId: card.id, grade, requeued }];
+    setGrades(nextGrades);
+
+    if (index + 1 >= nextQueue.length) {
+      setElapsedMs(currentElapsed);
+      setPhase("results");
+      return;
+    }
+
+    setIndex(index + 1);
+    setRevealed(false);
+  }
+
+  // Keep latest keyboard handler in a ref so the listener is attached once
+  const keyHandlerRef = useRef<(event: KeyboardEvent) => void>(() => {});
   useEffect(() => {
-    function onKey(event: KeyboardEvent) {
+    keyHandlerRef.current = (event: KeyboardEvent) => {
       const target = event.target;
       if (target instanceof HTMLElement && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) {
         return;
@@ -133,7 +251,7 @@ export function SessionScreen({
       if (event.key === " ") {
         event.preventDefault();
         if (!revealed) {
-          setRevealed(true);
+          revealCard();
         }
         return;
       }
@@ -161,99 +279,50 @@ export function SessionScreen({
         event.preventDefault();
         record(grade);
       }
-    }
-
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    };
   });
 
-  function speakSide(text: string, language: Language | undefined) {
-    if (!text) {
-      return;
-    }
-
-    try {
-      speak(text, language ?? "english");
-    } catch {
-      // Speech is optional. A browser without it should still grade the card.
-    }
-  }
-
-  function record(grade: GradeKey) {
-    if (!card || !revealed) {
-      return;
-    }
-
-    const next = [...grades, { cardId: card.id, grade }];
-    setGrades(next);
-
-    if (index + 1 >= queue.length) {
-      setPhase("results");
-      return;
-    }
-
-    setIndex(index + 1);
-    setRevealed(false);
-  }
-
   useEffect(() => {
-    if (phase !== "results" || grades.length === 0 || savedSession.current === sessionId.current) {
-      return;
-    }
-
-    const id = sessionId.current;
-    savedSession.current = id;
-    const elapsedMs = Date.now() - startedAt.current;
-    const groups = new Map<string, Array<{ cardId: string; term: string; grade: GradeKey }>>();
-
-    for (const grade of grades) {
-      const card = queue.find((item) => item.id === grade.cardId);
-      const owner = card?.courseId ?? courseId;
-      const bucket = groups.get(owner) ?? [];
-      bucket.push({
-        cardId: grade.cardId,
-        term: card?.term ?? "",
-        grade: grade.grade,
-      });
-      groups.set(owner, bucket);
-    }
-
-    void Promise.all(
-      [...groups].map(([owner, reviews]) =>
-        saveStudySession({
-          courseId: owner,
-          sessionId: id,
-          elapsedMs,
-          reviews,
-        }),
-      ),
-    ).then(
-      (results) => setSaveState(results.every((result) => result.ok) ? "saved" : "error"),
-      () => setSaveState("error"),
-    );
-  }, [phase, courseId, grades, queue]);
+    const onKey = (event: KeyboardEvent) => keyHandlerRef.current(event);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   function undo() {
     if (grades.length === 0) {
       return;
     }
 
-    if (phase === "results") {
-      sessionId.current = crypto.randomUUID();
-      savedSession.current = null;
-      setSaveState("idle");
+    const last = grades[grades.length - 1];
+    const next = grades.slice(0, -1);
+
+    // If the last action re-queued a card further ahead in the queue, remove that added copy
+    if (last?.requeued) {
+      const prevCount = requeueCounts.current.get(last.cardId) ?? 1;
+      requeueCounts.current.set(last.cardId, Math.max(0, prevCount - 1));
+      const removeIdx = queue.findIndex((item, idx) => idx > next.length && item.id === last.cardId);
+      if (removeIdx !== -1) {
+        setQueue([...queue.slice(0, removeIdx), ...queue.slice(removeIdx + 1)]);
+      }
     }
 
-    const next = grades.slice(0, -1);
     setGrades(next);
     setIndex(next.length);
+    setRevealedAt(Date.now());
     setRevealed(true);
     setPhase("session");
   }
 
   function reviewMistakes() {
     const missedIds = new Set(grades.filter((item) => item.grade === "again").map((item) => item.cardId));
-    const missed = queue.filter((item) => missedIds.has(item.id));
+    const seen = new Set<string>();
+    const missed = queue.filter((item) => {
+      if (!missedIds.has(item.id) || seen.has(item.id)) {
+        return false;
+      }
+      seen.add(item.id);
+      return true;
+    });
 
     if (missed.length === 0) {
       return;
@@ -261,8 +330,8 @@ export function SessionScreen({
 
     startedAt.current = Date.now();
     sessionId.current = crypto.randomUUID();
-    savedSession.current = null;
-    setSaveState("idle");
+    requeueCounts.current.clear();
+    setHadSaveError(false);
     setElapsedMs(0);
     setQueue(missed);
     setGrades([]);
@@ -291,6 +360,12 @@ export function SessionScreen({
       </SessionChrome>
     );
   }
+
+  const saveState: "idle" | "saved" | "error" = hadSaveError
+    ? "error"
+    : pendingSaves > 0
+      ? "idle"
+      : "saved";
 
   if (phase === "results") {
     return (
@@ -429,19 +504,28 @@ export function SessionScreen({
                 type="button"
                 onClick={() => record(grade)}
                 className={cn(
-                  "flex h-12 items-center justify-center gap-2 rounded-lg border bg-surface text-sm font-medium",
+                  "flex h-14 flex-col items-center justify-center gap-0.5 rounded-lg border bg-surface text-sm font-medium",
                   gradeButton[grade],
                 )}
               >
-                {t(grade)}
-                <kbd className="rounded border border-current/30 px-1 font-mono text-[10px]">{gradeIndex + 1}</kbd>
+                <span className="inline-flex items-center gap-1.5">
+                  {t(grade)}
+                  <kbd className="rounded border border-current/30 px-1 font-mono text-[10px]">
+                    {gradeIndex + 1}
+                  </kbd>
+                </span>
+                {intervals ? (
+                  <span className="font-mono text-[10px] opacity-75">
+                    {formatInterval(intervals[grade])}
+                  </span>
+                ) : null}
               </button>
             ))}
           </div>
         ) : (
           <button
             type="button"
-            onClick={() => setRevealed(true)}
+            onClick={revealCard}
             className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-xl border border-line bg-raised text-sm font-medium hover:border-faint sm:mx-auto sm:w-auto sm:min-w-64"
           >
             {t("showAnswer")}
@@ -488,10 +572,15 @@ function Results({
   const counts = countGrades(grades);
   const known = counts.good + counts.easy;
   const percent = grades.length === 0 ? 0 : Math.round((known / grades.length) * 100);
+  const seenMistakes = new Set<string>();
   const mistakes = grades
     .filter((item) => item.grade === "again")
     .map((item) => queue.find((card) => card.id === item.cardId))
-    .filter((card): card is StudyCard => Boolean(card));
+    .filter((card): card is StudyCard => {
+      if (!card || seenMistakes.has(card.id)) return false;
+      seenMistakes.add(card.id);
+      return true;
+    });
 
   return (
     <SessionChrome title={title} editHref={editHref} exitHref={exitHref}>

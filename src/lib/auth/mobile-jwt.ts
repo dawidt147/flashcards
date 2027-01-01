@@ -2,9 +2,11 @@ import crypto from "crypto";
 
 const MOBILE_AUDIENCE = "kernel-mobile";
 const WEB_AUDIENCE = "kernel-web";
+const SERVER_AUDIENCE = "kernel-server";
 const KEY_ID = "kernel-mobile-1";
 const MOBILE_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60; // 30 days
 const WEB_TOKEN_TTL_SECONDS = 15 * 60; // 15 minutes
+const SERVER_TOKEN_TTL_SECONDS = 15 * 60; // 15 minutes
 
 function base64Url(input: Buffer | string) {
   return Buffer.from(input)
@@ -60,4 +62,12 @@ export function signMobileJwt(payload: { sub: string; email: string }) {
 
 export function signWebJwt(payload: { sub: string; email: string }) {
   return signJwt(payload, WEB_AUDIENCE, WEB_TOKEN_TTL_SECONDS);
+}
+
+export function signServerJwt() {
+  return signJwt(
+    { sub: "nextjs-server", email: "server@kernel.local" },
+    SERVER_AUDIENCE,
+    SERVER_TOKEN_TTL_SECONDS,
+  );
 }

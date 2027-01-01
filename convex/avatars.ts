@@ -1,6 +1,7 @@
 import { mutation, type MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
+import { requireAuth, requireServerOrUser } from "./authHelpers";
 
 async function setMeta(ctx: MutationCtx, userId: Id<"users">, name: string, value: string) {
   const existing = await ctx.db
@@ -50,6 +51,7 @@ export const generateUploadUrl = mutation({
   args: {},
   returns: v.string(),
   handler: async (ctx) => {
+    await requireAuth(ctx);
     return await ctx.storage.generateUploadUrl();
   },
 });
@@ -63,6 +65,7 @@ export const saveUploadedAvatar = mutation({
     url: v.string(),
   }),
   handler: async (ctx, args) => {
+    await requireServerOrUser(ctx, args.userId);
     const url = await ctx.storage.getUrl(args.storageId);
     if (!url) {
       throw new Error("Uploaded avatar could not be resolved.");
@@ -86,6 +89,7 @@ export const syncGoogleAvatar = mutation({
     url: v.union(v.string(), v.null()),
   }),
   handler: async (ctx, args) => {
+    await requireServerOrUser(ctx, args.userId);
     const pictureUrl = args.pictureUrl.trim();
     if (!pictureUrl.startsWith("https://")) {
       return { url: await getMetaValue(ctx, args.userId, "avatarUrl") };
@@ -114,6 +118,7 @@ export const resetAvatar = mutation({
     source: v.string(),
   }),
   handler: async (ctx, args) => {
+    await requireServerOrUser(ctx, args.userId);
     await cleanupStoredAvatar(ctx, args.userId);
 
     if (args.mode === "google") {

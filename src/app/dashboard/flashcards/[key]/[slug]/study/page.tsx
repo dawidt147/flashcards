@@ -4,6 +4,7 @@ import { SessionScreen } from "@/features/study/session-screen";
 import { readStoredCards } from "@/lib/flashcards/read";
 import { getCourseByKey } from "@/lib/convex/courses";
 import { getFlashcardsByCourseKey } from "@/lib/convex/flashcards";
+import { getCardStatesByCourseId } from "@/lib/convex/reviews";
 import { getUserByEmail } from "@/lib/convex/users";
 import { languageSchema } from "@/types/interfaces";
 
@@ -28,7 +29,11 @@ export default async function StudyPage({ params }: StudyPageProps) {
     notFound();
   }
 
-  const stored = readStoredCards((await getFlashcardsByCourseKey(key)) ?? []);
+  const [rawCards, statesByCard] = await Promise.all([
+    getFlashcardsByCourseKey(key),
+    getCardStatesByCourseId(user._id, course._id),
+  ]);
+  const stored = readStoredCards(rawCards ?? []);
 
   return (
     <SessionScreen
@@ -45,6 +50,7 @@ export default async function StudyPage({ params }: StudyPageProps) {
         definitionExample: card.definitionExample,
         termLanguage: languageSchema.safeParse(card.termLanguage).data,
         definitionLanguage: languageSchema.safeParse(card.definitionLanguage).data,
+        fsrsState: statesByCard.get(card.id) ?? null,
       }))}
     />
   );

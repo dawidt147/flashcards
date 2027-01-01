@@ -1,6 +1,7 @@
 import { query, mutation, type MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { v } from "convex/values";
+import { requireServerOrUser, requireTaxonomyAccess } from "./authHelpers";
 
 const MAX_FOLDER_DEPTH = 5;
 
@@ -44,6 +45,7 @@ export const createTaxonomy = mutation({
     parentId: v.optional(v.id("taxonomies")),
   },
   handler: async (ctx, args) => {
+    await requireServerOrUser(ctx, args.authorId);
     if (args.parentId) {
       await validateParent(ctx, args.authorId, args.type, args.parentId);
     }
@@ -66,6 +68,7 @@ export const updateTaxonomyParent = mutation({
     parentId: v.union(v.id("taxonomies"), v.null()),
   },
   handler: async (ctx, args) => {
+    await requireServerOrUser(ctx, args.authorId);
     const folder = await ctx.db.get("taxonomies", args.taxonomyId);
     if (!folder || folder.authorId !== args.authorId) {
       throw new Error("Folder not found.");
@@ -85,7 +88,7 @@ export const getTaxonomyById = query({
     taxonomyId: v.id("taxonomies"),
   },
   handler: async (ctx, args) => {
-    return await ctx.db.get("taxonomies", args.taxonomyId);
+    return await requireTaxonomyAccess(ctx, args.taxonomyId);
   },
 });
 
@@ -95,6 +98,7 @@ export const getTaxonomiesByAuthorId = query({
     type: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    await requireServerOrUser(ctx, args.authorId);
     const type = args.type;
     if (type !== undefined) {
       return await ctx.db
@@ -117,7 +121,7 @@ export const removeTaxonomy = mutation({
     taxonomyId: v.id("taxonomies"),
   },
   handler: async (ctx, args) => {
-    const folder = await ctx.db.get("taxonomies", args.taxonomyId);
+    const folder = await requireTaxonomyAccess(ctx, args.taxonomyId);
     if (!folder) {
       return;
     }
@@ -155,6 +159,7 @@ export const taxonomySlugExists = query({
     userId: v.id("users"),
   },
   handler: async (ctx, args) => {
+    await requireServerOrUser(ctx, args.userId);
     const slugExists = await ctx.db
       .query("taxonomies")
       .withIndex("bySlug", (q) => q.eq("slug", args.slug))

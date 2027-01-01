@@ -9,11 +9,13 @@
  */
 
 import type * as agentLibrary from "../agentLibrary.js";
+import type * as authHelpers from "../authHelpers.js";
 import type * as avatars from "../avatars.js";
 import type * as cardData from "../cardData.js";
 import type * as counters from "../counters.js";
 import type * as courses from "../courses.js";
 import type * as flashcards from "../flashcards.js";
+import type * as fsrs from "../fsrs.js";
 import type * as http from "../http.js";
 import type * as library from "../library.js";
 import type * as mcp from "../mcp.js";
@@ -38,11 +40,13 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   agentLibrary: typeof agentLibrary;
+  authHelpers: typeof authHelpers;
   avatars: typeof avatars;
   cardData: typeof cardData;
   counters: typeof counters;
   courses: typeof courses;
   flashcards: typeof flashcards;
+  fsrs: typeof fsrs;
   http: typeof http;
   library: typeof library;
   mcp: typeof mcp;

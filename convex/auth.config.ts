@@ -19,5 +19,12 @@ export default {
       algorithm: "RS256",
       applicationID: "kernel-web",
     },
+    {
+      type: "customJwt",
+      issuer,
+      jwks,
+      algorithm: "RS256",
+      applicationID: "kernel-server",
+    },
   ],
 } satisfies AuthConfig;

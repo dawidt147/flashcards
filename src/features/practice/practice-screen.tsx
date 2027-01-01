@@ -125,8 +125,9 @@ export function PracticeScreen({
     );
   }, [phase, courseId, log, cards]);
 
+  const keyHandlerRef = useRef<(event: KeyboardEvent) => void>(() => {});
   useEffect(() => {
-    function onKey(event: KeyboardEvent) {
+    keyHandlerRef.current = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         window.location.assign(exitHref);
         return;
@@ -142,11 +143,14 @@ export function PracticeScreen({
         return;
       }
       check();
-    }
+    };
+  });
 
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => keyHandlerRef.current(event);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, []);
 
   function check(force = false) {
     if (!card || attempt) {

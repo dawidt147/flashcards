@@ -1,11 +1,13 @@
 import { query } from "./_generated/server";
 import { v } from "convex/values";
+import { requireServerOrUser } from "./authHelpers";
 
 export const getAuthorSearchCorpus = query({
   args: {
     authorId: v.id("users"),
   },
   handler: async (ctx, args) => {
+    await requireServerOrUser(ctx, args.authorId);
     const [courses, folders] = await Promise.all([
       ctx.db
         .query("courses")

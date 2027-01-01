@@ -2,6 +2,7 @@ import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/s
 import type { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
 import { getNextKey } from "./counters";
+import { upsertCardState } from "./reviews";
 import {
   computeDueCardIds,
   computeProgress,
@@ -92,8 +93,7 @@ export const getHome = query({
 
       let dueCount = 0;
       for (const card of cards) {
-        const cardId = card.data.id ?? card._id;
-        if (dueByCard.has(cardId)) {
+        if (dueByCard.has(card._id) || (card.data.id && dueByCard.has(card.data.id))) {
           dueCount += 1;
         }
       }
@@ -371,6 +371,7 @@ export const recordMobileSession = mutation({
     const seen = new Set(existing.map((review) => review.cardId));
 
     let wrote = false;
+    const now = Date.now();
     for (const review of args.reviews) {
       if (seen.has(review.cardId)) {
         continue;
@@ -383,6 +384,13 @@ export const recordMobileSession = mutation({
         grade: review.grade,
         sessionId: args.sessionId,
         elapsedMs: args.elapsedMs,
+      });
+      await upsertCardState(ctx, {
+        userId: user._id,
+        courseId: review.courseId,
+        cardId: review.cardId,
+        grade: review.grade,
+        now,
       });
       wrote = true;
     }

@@ -1,11 +1,13 @@
 import { query } from "./_generated/server";
 import { v } from "convex/values";
+import { requireServerOrUser } from "./authHelpers";
 
 export const getAuthorLibrary = query({
   args: {
     authorId: v.id("users"),
   },
   handler: async (ctx, args) => {
+    await requireServerOrUser(ctx, args.authorId);
     const courses = await ctx.db
       .query("courses")
       .withIndex("byAuthorId", (q) => q.eq("authorId", args.authorId))
